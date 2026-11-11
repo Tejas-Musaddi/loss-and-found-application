@@ -78,17 +78,29 @@ function updateNavbar() {
     const isAuth = window.Auth && window.Auth.isAuthenticated();
     const profile = window.Auth ? window.Auth.getProfile() : null;
 
+    // Detect if current page is inside /pages/ directory
+    const isPages = window.location.pathname.includes('/pages/');
+    const p = (target) => {
+        if (target === 'index.html') return isPages ? '../index.html' : 'index.html';
+        return isPages ? target : `pages/${target}`;
+    };
+
     if (isAuth) {
         const role = profile?.role || 'MEMBER';
         const name = profile?.full_name || 'Member';
         const roleBadgeClass =
             role === 'ADMINISTRATOR' ? 'badge-admin' : role === 'SECURITY' ? 'badge-security' : 'badge-role';
 
+        const adminLink = role === 'ADMINISTRATOR' ? `<a href="${p('admin.html')}">Admin</a>` : '';
+        const securityLink = (role === 'SECURITY' || role === 'ADMINISTRATOR') ? `<a href="${p('security.html')}">Security</a>` : '';
+
         nav.innerHTML = `
-            <a href="/index.html">Home</a>
-            <a href="/pages/dashboard.html">Dashboard</a>
-            <a href="/pages/report-lost.html">Report Lost</a>
-            <a href="/pages/report-found.html">Report Found</a>
+            <a href="${p('index.html')}">Home</a>
+            <a href="${p('dashboard.html')}">Dashboard</a>
+            <a href="${p('report-lost.html')}">Report Lost</a>
+            <a href="${p('report-found.html')}">Report Found</a>
+            ${adminLink}
+            ${securityLink}
             <div class="user-pill">
                 <span>👤 ${name}</span>
                 <span class="badge ${roleBadgeClass}">${role}</span>
@@ -102,15 +114,15 @@ function updateNavbar() {
                 await window.Auth.logout();
                 showToast('Logged out successfully.', 'info');
                 setTimeout(() => {
-                    window.location.href = '/index.html';
-                }, 500);
+                    window.location.href = p('index.html');
+                }, 400);
             });
         }
     } else {
         nav.innerHTML = `
-            <a href="/index.html#how-it-works">How It Works</a>
-            <a href="/pages/auth.html?mode=login" class="btn btn-outline">Log In</a>
-            <a href="/pages/auth.html?mode=register" class="btn btn-primary">Register</a>
+            <a href="${p('index.html')}#how-it-works">How It Works</a>
+            <a href="${p('auth.html')}?mode=login" class="btn btn-outline">Log In</a>
+            <a href="${p('auth.html')}?mode=register" class="btn btn-primary">Register</a>
         `;
     }
 }
@@ -128,7 +140,7 @@ async function syncPublicConfig() {
                 CONFIG.SUPABASE_ANON_KEY = data.supabase_anon_key;
             }
             if (window.Auth && typeof window.Auth.init === 'function') {
-                window.Auth.init();
+                await window.Auth.init();
                 updateNavbar();
             }
         }
@@ -140,13 +152,16 @@ async function syncPublicConfig() {
 // ── DOM Initialization ──────────────────────────────────────
 document.addEventListener('DOMContentLoaded', async () => {
     if (window.Auth) {
-        window.Auth.init();
+        window.Auth._hydrateFromStorage();
+    }
+    updateNavbar();
+
+    if (window.Auth) {
         window.Auth.onAuthStateChange(() => {
             updateNavbar();
         });
+        await window.Auth.init();
     }
-
-    updateNavbar();
 
     if (!CONFIG.SUPABASE_URL || !CONFIG.SUPABASE_ANON_KEY) {
         await syncPublicConfig();

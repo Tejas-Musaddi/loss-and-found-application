@@ -90,8 +90,50 @@ def _patch_postgrest_http2():
         pass
 
 
+def _patch_gotrue_http2():
+    """Disable http2 in gotrue (Supabase Auth) client to prevent Windows SSL negotiation hangs."""
+    try:
+        import gotrue._sync.gotrue_base_api
+        from httpx import Client as SyncClient
+
+        orig_sync_init = gotrue._sync.gotrue_base_api.SyncGoTrueBaseAPI.__init__
+
+        def patched_sync_init(self, url, headers, http_client=None, verify=True, proxy=None):
+            http_client = http_client or SyncClient(
+                verify=bool(verify),
+                proxy=proxy,
+                follow_redirects=True,
+                http2=False,
+            )
+            orig_sync_init(self, url=url, headers=headers, http_client=http_client, verify=verify, proxy=proxy)
+
+        gotrue._sync.gotrue_base_api.SyncGoTrueBaseAPI.__init__ = patched_sync_init
+    except Exception:
+        pass
+
+    try:
+        import gotrue._async.gotrue_base_api
+        from httpx import AsyncClient
+
+        orig_async_init = gotrue._async.gotrue_base_api.AsyncGoTrueBaseAPI.__init__
+
+        def patched_async_init(self, url, headers, http_client=None, verify=True, proxy=None):
+            http_client = http_client or AsyncClient(
+                verify=bool(verify),
+                proxy=proxy,
+                follow_redirects=True,
+                http2=False,
+            )
+            orig_async_init(self, url=url, headers=headers, http_client=http_client, verify=verify, proxy=proxy)
+
+        gotrue._async.gotrue_base_api.AsyncGoTrueBaseAPI.__init__ = patched_async_init
+    except Exception:
+        pass
+
+
 _patch_supabase_key_validator()
 _patch_postgrest_http2()
+_patch_gotrue_http2()
 
 
 def _create(url: str, key: str) -> "Client":

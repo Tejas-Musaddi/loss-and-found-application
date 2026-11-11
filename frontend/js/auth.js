@@ -3,6 +3,7 @@
  *
  * Handles:
  * - Supabase Auth registration, login, logout, and session lifecycle
+ * - Instant session & profile persistence via localStorage across page navigation
  * - Automatic JWT token caching for FastAPI calls
  * - Fetching and caching the user's role and verified Profile from FastAPI
  */
@@ -13,25 +14,71 @@ const Auth = {
     _profile: null,
 
     /**
+     * Restore cached session and profile from localStorage synchronously
+     * so that the UI never flickers to logged-out on page navigation.
+     */
+    _hydrateFromStorage() {
+        try {
+            const cachedSession = localStorage.getItem('findmate_session');
+            if (cachedSession) {
+                const parsed = JSON.parse(cachedSession);
+                if (parsed && (parsed.access_token || parsed.user)) {
+                    this._session = parsed;
+                }
+            }
+            const cachedProfile = localStorage.getItem('findmate_profile');
+            if (cachedProfile) {
+                const parsed = JSON.parse(cachedProfile);
+                if (parsed && parsed.id) {
+                    this._profile = parsed;
+                }
+            }
+        } catch (_) {}
+    },
+
+    /**
      * Initialize Supabase client if credentials are configured and SDK is present.
      */
-    init() {
+    async init() {
+        this._hydrateFromStorage();
+
         if (window.supabase && CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY) {
             this._supabase = window.supabase.createClient(
                 CONFIG.SUPABASE_URL,
                 CONFIG.SUPABASE_ANON_KEY
             );
 
-            // Listen for auth state changes
+            // Listen for auth state changes from Supabase
             this._supabase.auth.onAuthStateChange(async (event, session) => {
-                this._session = session;
                 if (session) {
+                    this._session = session;
+                    try {
+                        localStorage.setItem('findmate_session', JSON.stringify(session));
+                    } catch (_) {}
                     await this.loadProfile();
-                } else {
+                } else if (event === 'SIGNED_OUT') {
+                    this._session = null;
                     this._profile = null;
+                    try {
+                        localStorage.removeItem('findmate_session');
+                        localStorage.removeItem('findmate_profile');
+                    } catch (_) {}
                 }
                 this.notifyAuthStateChange(event, session);
             });
+
+            // Also proactively verify session with getSession() if not already populated
+            if (!this._session) {
+                try {
+                    const { data } = await this._supabase.auth.getSession();
+                    if (data?.session) {
+                        this._session = data.session;
+                        localStorage.setItem('findmate_session', JSON.stringify(data.session));
+                        await this.loadProfile();
+                        this.notifyAuthStateChange('INITIAL_SESSION', data.session);
+                    }
+                } catch (_) {}
+            }
         }
     },
 
@@ -39,12 +86,22 @@ const Auth = {
      * Get current access token if user is signed in.
      */
     async getAccessToken() {
-        if (!this._supabase) return null;
-        if (!this._session) {
-            const { data } = await this._supabase.auth.getSession();
-            this._session = data?.session || null;
+        if (this._session?.access_token) {
+            return this._session.access_token;
         }
-        return this._session?.access_token || null;
+        if (this._supabase) {
+            try {
+                const { data } = await this._supabase.auth.getSession();
+                if (data?.session) {
+                    this._session = data.session;
+                    try {
+                        localStorage.setItem('findmate_session', JSON.stringify(data.session));
+                    } catch (_) {}
+                    return this._session.access_token;
+                }
+            } catch (_) {}
+        }
+        return null;
     },
 
     /**
@@ -66,6 +123,13 @@ const Auth = {
             },
         });
         if (error) throw error;
+        if (data?.session) {
+            this._session = data.session;
+            try {
+                localStorage.setItem('findmate_session', JSON.stringify(data.session));
+            } catch (_) {}
+            await this.loadProfile();
+        }
         return data;
     },
 
@@ -82,6 +146,9 @@ const Auth = {
         });
         if (error) throw error;
         this._session = data.session;
+        try {
+            localStorage.setItem('findmate_session', JSON.stringify(data.session));
+        } catch (_) {}
         await this.loadProfile();
         return data;
     },
@@ -90,11 +157,18 @@ const Auth = {
      * Sign out current user.
      */
     async logout() {
+        try {
+            localStorage.removeItem('findmate_session');
+            localStorage.removeItem('findmate_profile');
+        } catch (_) {}
         if (this._supabase) {
-            await this._supabase.auth.signOut();
+            try {
+                await this._supabase.auth.signOut();
+            } catch (_) {}
         }
         this._session = null;
         this._profile = null;
+        this.notifyAuthStateChange('SIGNED_OUT', null);
     },
 
     /**
@@ -103,17 +177,24 @@ const Auth = {
     async loadProfile() {
         try {
             const token = await this.getAccessToken();
-            if (!token) return null;
+            if (!token) return this._profile;
 
-            this._profile = await apiFetch("/auth/me", {
+            const res = await apiFetch("/auth/me", {
                 headers: {
                     Authorization: `Bearer ${token}`,
                 },
             });
+            if (res && res.id) {
+                this._profile = res;
+                try {
+                    localStorage.setItem('findmate_profile', JSON.stringify(res));
+                } catch (_) {}
+            }
             return this._profile;
         } catch (err) {
             console.warn("Could not load backend profile:", err.message);
-            return null;
+            // Retain cached profile on transient network errors
+            return this._profile;
         }
     },
 
@@ -131,6 +212,11 @@ const Auth = {
             },
             body: JSON.stringify(updateData),
         });
+        if (this._profile) {
+            try {
+                localStorage.setItem('findmate_profile', JSON.stringify(this._profile));
+            } catch (_) {}
+        }
         return this._profile;
     },
 
@@ -145,7 +231,7 @@ const Auth = {
      * Check if current user is logged in.
      */
     isAuthenticated() {
-        return Boolean(this._session && this._session.user);
+        return Boolean(this._session && (this._session.user || this._session.access_token));
     },
 
     /**
@@ -179,7 +265,8 @@ const Auth = {
     },
 };
 
-// Auto-initialize when script loads
+// Auto-hydrate immediately when script tags evaluate
 if (typeof window !== "undefined") {
+    Auth._hydrateFromStorage();
     window.Auth = Auth;
 }
