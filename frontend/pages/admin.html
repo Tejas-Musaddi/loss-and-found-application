@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Administrator Dashboard — Lost &amp; Found</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        .admin-nav-tabs {
+            display: flex;
+            gap: 1rem;
+            border-bottom: 2px solid var(--color-border);
+            margin: 2rem 0 1.5rem;
+        }
+        .admin-tab {
+            padding: 0.75rem 1.25rem;
+            font-weight: 600;
+            cursor: pointer;
+            color: var(--color-text-muted);
+            border-bottom: 2px solid transparent;
+            margin-bottom: -2px;
+            transition: all 0.2s;
+        }
+        .admin-tab.active {
+            color: var(--color-primary);
+            border-bottom-color: var(--color-primary);
+        }
+        .admin-view {
+            display: none;
+        }
+        .admin-view.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="container">
+            <a href="../index.html" class="logo">
+                <span>🔍</span> Lost &amp; Found
+            </a>
+            <nav class="nav">
+                <!-- Dynamically populated -->
+            </nav>
+        </div>
+    </header>
+
+    <div class="dashboard-header">
+        <div class="container">
+            <div class="dashboard-title-row">
+                <div>
+                    <h1 style="font-size: 1.85rem; font-weight: 800;">Administrator Console</h1>
+                    <p style="color: var(--color-text-muted);">
+                        Community Governance, Claim Verification &amp; Operational Analytics
+                    </p>
+                </div>
+                <div>
+                    <a href="security.html" class="btn btn-outline btn-sm">Security Handover Queue →</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <main class="container section">
+        <!-- SYSTEM METRICS GRID -->
+        <div class="stats-grid" id="metrics-grid">
+            <div class="stat-card">
+                <div class="stat-icon">📊</div>
+                <div class="stat-info">
+                    <h4>Total Reports</h4>
+                    <div class="stat-number" id="m-total-reports">0</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">⏳</div>
+                <div class="stat-info">
+                    <h4>Pending Claims</h4>
+                    <div class="stat-number" id="m-pending-claims" style="color: var(--color-warning);">0</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">🤝</div>
+                <div class="stat-info">
+                    <h4>Handover Recoveries</h4>
+                    <div class="stat-number" id="m-recoveries" style="color: var(--color-secondary);">0</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">📈</div>
+                <div class="stat-info">
+                    <h4>Recovery Rate</h4>
+                    <div class="stat-number" id="m-rate">0%</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- NAVIGATION TABS -->
+        <div class="admin-nav-tabs">
+            <div class="admin-tab active" onclick="switchAdminTab('claims')">Claims Review</div>
+            <div class="admin-tab" onclick="switchAdminTab('reports')">Reports Management</div>
+            <div class="admin-tab" onclick="switchAdminTab('users')">User Management</div>
+        </div>
+
+        <!-- TAB 1: CLAIMS REVIEW -->
+        <div class="admin-view active" id="view-claims">
+            <div class="table-card">
+                <div class="table-header">
+                    <h3>Ownership Claims Awaiting Verification</h3>
+                </div>
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Claim ID</th>
+                                <th>Item Report</th>
+                                <th>Claimant Reason</th>
+                                <th>Proof Details</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-claims-body">
+                            <tr>
+                                <td colspan="6" style="text-align: center; color: var(--color-text-muted); padding: 2rem;">
+                                    Loading claims...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: REPORTS MANAGEMENT -->
+        <div class="admin-view" id="view-reports">
+            <div class="table-card">
+                <div class="table-header">
+                    <h3>Community Reports Moderation</h3>
+                </div>
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Type</th>
+                                <th>Title</th>
+                                <th>Category</th>
+                                <th>Location</th>
+                                <th>Status</th>
+                                <th>Private Evidence</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-reports-body">
+                            <tr>
+                                <td colspan="7" style="text-align: center; padding: 2rem;">Loading reports...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: USER MANAGEMENT -->
+        <div class="admin-view" id="view-users">
+            <div class="table-card">
+                <div class="table-header">
+                    <h3>Community Members &amp; Role Assignments</h3>
+                </div>
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>ID / Dept</th>
+                                <th>Role</th>
+                                <th>Verified</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-users-body">
+                            <tr>
+                                <td colspan="6" style="text-align: center; padding: 2rem;">Loading users...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2026 Lost &amp; Found Management System. Built for campus communities.</p>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/app.js"></script>
+
+    <script>
+        function switchAdminTab(name) {
+            document.querySelectorAll('.admin-tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.admin-view').forEach(v => v.classList.remove('active'));
+
+            const tab = event.target;
+            const view = document.getElementById(`view-${name}`);
+            if (tab && view) {
+                tab.classList.add('active');
+                view.classList.add('active');
+            }
+        }
+
+        async function loadAdminData() {
+            try {
+                // 1. Load Metrics
+                const metrics = await apiFetch('/admin/dashboard');
+                document.getElementById('m-total-reports').textContent = metrics.total_reports;
+                document.getElementById('m-pending-claims').textContent = metrics.pending_claims;
+                document.getElementById('m-recoveries').textContent = metrics.total_recoveries;
+                document.getElementById('m-rate').textContent = `${metrics.recovery_rate_percent}%`;
+
+                // 2. Load Reports
+                const reports = await apiFetch('/admin/reports?limit=50');
+                const repBody = document.getElementById('admin-reports-body');
+                if (reports.length === 0) {
+                    repBody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 2rem;">No reports found.</td></tr>';
+                } else {
+                    repBody.innerHTML = reports.map(r => `
+                        <tr>
+                            <td><span class="badge ${r.report_type === 'LOST' ? 'badge-lost' : 'badge-found'}">${r.report_type}</span></td>
+                            <td><strong>${r.title}</strong></td>
+                            <td>${r.category}</td>
+                            <td>${r.location_name}</td>
+                            <td><span class="badge badge-${r.status.toLowerCase()}">${r.status}</span></td>
+                            <td><small style="color: #92400e;">${r.private_details || 'None'}</small></td>
+                            <td>
+                                <button class="btn btn-outline btn-sm" onclick="deleteReport('${r.id}')" style="color: var(--color-danger); border-color: var(--color-danger);">Delete</button>
+                            </td>
+                        </tr>
+                    `).join('');
+                }
+
+                // 3. Load Users
+                const users = await apiFetch('/admin/users?limit=50');
+                const userBody = document.getElementById('admin-users-body');
+                userBody.innerHTML = users.map(u => `
+                    <tr>
+                        <td><strong>${u.full_name}</strong></td>
+                        <td>${u.email}</td>
+                        <td>${u.student_or_staff_id || '—'} / ${u.department || '—'}</td>
+                        <td>
+                            <select onchange="updateRole('${u.id}', this.value)" class="form-control" style="padding: 0.25rem 0.5rem; font-size: 0.8rem; width: auto;">
+                                <option value="MEMBER" ${u.role === 'MEMBER' ? 'selected' : ''}>MEMBER</option>
+                                <option value="SECURITY" ${u.role === 'SECURITY' ? 'selected' : ''}>SECURITY</option>
+                                <option value="ADMINISTRATOR" ${u.role === 'ADMINISTRATOR' ? 'selected' : ''}>ADMINISTRATOR</option>
+                            </select>
+                        </td>
+                        <td>${u.is_verified ? '✅ Yes' : '⏳ No'}</td>
+                        <td>
+                            <button class="btn btn-outline btn-sm" onclick="toggleVerify('${u.id}', ${!u.is_verified})">
+                                ${u.is_verified ? 'Unverify' : 'Verify'}
+                            </button>
+                        </td>
+                    </tr>
+                `).join('');
+
+            } catch (err) {
+                console.error('Admin load error:', err);
+                showToast(`Admin access error: ${err.message}`, 'error');
+            }
+        }
+
+        async function updateRole(userId, newRole) {
+            try {
+                await apiFetch(`/admin/users/${userId}/role`, {
+                    method: 'PATCH',
+                    body: JSON.stringify({ role: newRole }),
+                });
+                showToast(`Role updated to ${newRole}.`, 'success');
+            } catch (err) {
+                showToast(`Failed to update role: ${err.message}`, 'error');
+            }
+        }
+
+        async function toggleVerify(userId, newStatus) {
+            try {
+                await apiFetch(`/admin/users/${userId}/role`, {
+                    method: 'PATCH',
+                    body: JSON.stringify({ role: 'MEMBER', is_verified: newStatus }),
+                });
+                showToast('User verification updated.', 'success');
+                loadAdminData();
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+        }
+
+        async function deleteReport(reportId) {
+            if (!confirm('Are you sure you want to permanently delete this report?')) return;
+            try {
+                await apiFetch(`/reports/${reportId}`, { method: 'DELETE' });
+                showToast('Report deleted.', 'info');
+                loadAdminData();
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (window.Auth) {
+                window.Auth.onAuthStateChange(() => {
+                    loadAdminData();
+                });
+            }
+            loadAdminData();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Security Personnel Console — Lost &amp; Found</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        .custody-card {
+            background: var(--color-surface);
+            border: 1.5px solid var(--color-border);
+            border-radius: var(--radius-lg);
+            padding: 1.5rem;
+            margin-bottom: 1.25rem;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 1.25rem;
+            flex-wrap: wrap;
+        }
+        .custody-details {
+            flex: 1;
+            min-width: 280px;
+        }
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(15, 23, 42, 0.6);
+            z-index: 200;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+        .modal-overlay.active {
+            display: flex;
+        }
+        .modal-card {
+            background: var(--color-surface);
+            border-radius: var(--radius-lg);
+            padding: 2rem;
+            max-width: 580px;
+            width: 100%;
+            box-shadow: var(--shadow-lg);
+            animation: toast-in 0.2s ease-out;
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="container">
+            <a href="../index.html" class="logo">
+                <span>🔍</span> Lost &amp; Found
+            </a>
+            <nav class="nav">
+                <!-- Dynamically populated -->
+            </nav>
+        </div>
+    </header>
+
+    <div class="dashboard-header">
+        <div class="container">
+            <div class="dashboard-title-row">
+                <div>
+                    <h1 style="font-size: 1.85rem; font-weight: 800;">Campus Security Operations</h1>
+                    <p style="color: var(--color-text-muted);">
+                        Physical Custody Management, Identity Verification &amp; Item Handover Logging
+                    </p>
+                </div>
+                <div>
+                    <a href="dashboard.html" class="btn btn-outline btn-sm">Member Dashboard</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <main class="container section">
+        <!-- Custody Queue Section -->
+        <div style="margin-bottom: 2rem;">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;">
+                <div>
+                    <h2 style="font-size: 1.45rem; font-weight: 700;">Approved Items Awaiting Collection</h2>
+                    <p style="color: var(--color-text-muted); font-size: 0.9rem;">
+                        These claims have been approved by administration. Verify claimant identity before handing over the physical item.
+                    </p>
+                </div>
+                <button onclick="loadSecurityData()" class="btn btn-outline btn-sm">🔄 Refresh</button>
+            </div>
+
+            <div id="custody-queue-container">
+                <div style="text-align: center; padding: 3rem; color: var(--color-text-muted);">
+                    Loading custody queue...
+                </div>
+            </div>
+        </div>
+
+        <!-- Handover History Section -->
+        <div class="table-card">
+            <div class="table-header">
+                <h3>Completed Handover Audit Trail</h3>
+            </div>
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Completed At</th>
+                            <th>Item ID</th>
+                            <th>Storage Location</th>
+                            <th>Locker / Shelf</th>
+                            <th>Verification Method</th>
+                            <th>Officer Notes</th>
+                        </tr>
+                    </thead>
+                    <tbody id="recoveries-history-body">
+                        <tr>
+                            <td colspan="6" style="text-align: center; padding: 2rem; color: var(--color-text-muted);">
+                                Loading handover history...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- HANDOVER RECORDING MODAL -->
+    <div class="modal-overlay" id="handover-modal">
+        <div class="modal-card">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem;">
+                <h2 style="font-size: 1.35rem; font-weight: 700;">Record Physical Handover</h2>
+                <button type="button" onclick="closeModal()" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--color-text-muted);">&times;</button>
+            </div>
+
+            <div id="modal-item-preview" style="background: var(--color-bg); padding: 0.85rem 1rem; border-radius: var(--radius); margin-bottom: 1.25rem; font-size: 0.9rem;">
+                <!-- Populated dynamically -->
+            </div>
+
+            <form id="handover-form">
+                <input type="hidden" id="modal-claim-id">
+                <input type="hidden" id="modal-recipient-id">
+
+                <div class="form-group">
+                    <label class="form-label" for="h-location">Current Storage / Custody Desk <span class="required">*</span></label>
+                    <input
+                        type="text"
+                        id="h-location"
+                        class="form-control"
+                        placeholder="e.g. Security Desk 102, Building A"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="h-shelf">Storage Bin / Locker Identifier</label>
+                    <input
+                        type="text"
+                        id="h-shelf"
+                        class="form-control"
+                        placeholder="e.g. Locker C-14, Shelf 2"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="h-method">Identity Verification Method <span class="required">*</span></label>
+                    <select id="h-method" class="form-control" required>
+                        <option value="">Select Verification Method...</option>
+                        <option value="Physical Student Photo ID Card">Physical Student Photo ID Card</option>
+                        <option value="Government Driver's License">Government Driver's License</option>
+                        <option value="National Passport">National Passport</option>
+                        <option value="Staff Campus RFID Card">Staff Campus RFID Card</option>
+                        <option value="Biometric Verification">Biometric Verification</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="h-notes">Officer Handover Notes</label>
+                    <textarea
+                        id="h-notes"
+                        class="form-control"
+                        placeholder="e.g. Claimant matched photo ID, inspected item, and confirmed receipt in person."
+                    ></textarea>
+                </div>
+
+                <div style="display: flex; gap: 0.75rem; justify-content: flex-end; margin-top: 1.5rem;">
+                    <button type="button" onclick="closeModal()" class="btn btn-outline">Cancel</button>
+                    <button type="submit" id="btn-save-handover" class="btn btn-secondary">
+                        🤝 Complete &amp; Log Handover
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2026 Lost &amp; Found Management System. Built for campus communities.</p>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/app.js"></script>
+
+    <script>
+        let custodyItems = [];
+
+        async function loadSecurityData() {
+            try {
+                // 1. Fetch custody queue
+                const queue = await apiFetch('/security/custody');
+                custodyItems = queue || [];
+                const queueContainer = document.getElementById('custody-queue-container');
+
+                if (custodyItems.length === 0) {
+                    queueContainer.innerHTML = `
+                        <div style="text-align: center; padding: 3rem 1rem; background: var(--color-surface); border-radius: var(--radius-lg); border: 1px solid var(--color-border);">
+                            <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">✅</div>
+                            <h3 style="margin-bottom: 0.25rem;">No items currently awaiting handover</h3>
+                            <p style="color: var(--color-text-muted); font-size: 0.9rem;">
+                                Approved claims ready for release will appear here automatically.
+                            </p>
+                        </div>
+                    `;
+                } else {
+                    queueContainer.innerHTML = custodyItems.map(item => `
+                        <div class="custody-card">
+                            <div class="custody-details">
+                                <div style="display: flex; gap: 0.5rem; margin-bottom: 0.4rem;">
+                                    <span class="badge badge-recovered">APPROVED CLAIM</span>
+                                    <span class="badge badge-found">${item.category}</span>
+                                </div>
+                                <h3 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 0.35rem;">
+                                    ${item.item_title}
+                                </h3>
+                                <div style="font-size: 0.88rem; color: var(--color-text-muted); display: flex; flex-direction: column; gap: 0.25rem;">
+                                    <div>📍 <strong>Found At:</strong> ${item.location_found} (Turned in by: ${item.finder_name})</div>
+                                    <div>👤 <strong>Recipient (Claimant):</strong> ${item.claimant_name} (${item.claimant_email})</div>
+                                    ${item.claimant_phone ? `<div>📞 <strong>Phone:</strong> ${item.claimant_phone}</div>` : ''}
+                                </div>
+                            </div>
+                            <div>
+                                <button class="btn btn-secondary" onclick="openHandoverModal('${item.claim_id}')">
+                                    🤝 Record Handover
+                                </button>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+
+                // 2. Fetch completed recoveries history
+                const recoveries = await apiFetch('/admin/recoveries?limit=25');
+                const historyBody = document.getElementById('recoveries-history-body');
+
+                if (!recoveries || recoveries.length === 0) {
+                    historyBody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 2rem;">No handover logs recorded yet.</td></tr>';
+                } else {
+                    historyBody.innerHTML = recoveries.map(r => `
+                        <tr>
+                            <td><strong>${new Date(r.handover_completed_at).toLocaleString()}</strong></td>
+                            <td><code>${r.report_id.substring(0, 8)}...</code></td>
+                            <td>${r.custody_location}</td>
+                            <td>${r.storage_bin_or_shelf || '—'}</td>
+                            <td><span class="badge badge-recovered">${r.verification_method}</span></td>
+                            <td>${r.handover_notes || 'None'}</td>
+                        </tr>
+                    `).join('');
+                }
+
+            } catch (err) {
+                console.error('Security load error:', err);
+                showToast(`Security access error: ${err.message}`, 'error');
+            }
+        }
+
+        function openHandoverModal(claimId) {
+            const item = custodyItems.find(i => i.claim_id === claimId);
+            if (!item) return;
+
+            document.getElementById('modal-claim-id').value = item.claim_id;
+            document.getElementById('modal-recipient-id').value = item.claimant_id;
+            document.getElementById('modal-item-preview').innerHTML = `
+                <div><strong>Item:</strong> ${item.item_title}</div>
+                <div><strong>Authorized Recipient:</strong> ${item.claimant_name} (${item.claimant_email})</div>
+            `;
+            document.getElementById('handover-modal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('handover-modal').classList.remove('active');
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('handover-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const claimId = document.getElementById('modal-claim-id').value;
+                const recipientId = document.getElementById('modal-recipient-id').value;
+                const location = document.getElementById('h-location').value.trim();
+                const shelf = document.getElementById('h-shelf').value.trim() || null;
+                const method = document.getElementById('h-method').value;
+                const notes = document.getElementById('h-notes').value.trim() || null;
+                const btn = document.getElementById('btn-save-handover');
+
+                try {
+                    btn.disabled = true;
+                    btn.textContent = 'Saving handover...';
+
+                    await apiFetch(`/claims/${claimId}/handover`, {
+                        method: 'POST',
+                        body: JSON.stringify({
+                            custody_location: location,
+                            storage_bin_or_shelf: shelf,
+                            recipient_id: recipientId,
+                            verification_method: method,
+                            handover_notes: notes,
+                        }),
+                    });
+
+                    showToast('Handover completed and audit record logged!', 'success');
+                    closeModal();
+                    loadSecurityData();
+                } catch (err) {
+                    showToast(`Failed to record handover: ${err.message}`, 'error');
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = '🤝 Complete & Log Handover';
+                }
+            });
+
+            if (window.Auth) {
+                window.Auth.onAuthStateChange(() => {
+                    loadSecurityData();
+                });
+            }
+            loadSecurityData();
+        });
+    </script>
+</body>
+</html>
