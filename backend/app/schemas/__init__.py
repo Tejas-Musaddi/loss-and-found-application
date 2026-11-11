@@ -2,6 +2,13 @@
 Pydantic validation schemas.
 """
 
+from app.schemas.match import (
+    MatchBreakdown,
+    MatchFeedbackCreate,
+    MatchFeedbackResponse,
+    MatchListResponse,
+    PotentialMatchResponse,
+)
 from app.schemas.profile import ProfileResponse, ProfileUpdateRequest
 from app.schemas.report import (
     ReportCreate,
@@ -19,4 +26,9 @@ __all__ = [
     "ReportResponse",
     "ReportDetailResponse",
     "ReportListResponse",
+    "MatchBreakdown",
+    "PotentialMatchResponse",
+    "MatchListResponse",
+    "MatchFeedbackCreate",
+    "MatchFeedbackResponse",
 ]

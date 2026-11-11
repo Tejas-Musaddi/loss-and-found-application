@@ -8,6 +8,7 @@ from app.core.config import get_settings
 from app.api.health import router as health_router
 from app.api.auth import router as auth_router
 from app.api.reports import router as reports_router
+from app.api.matches import router as matches_router
 
 settings = get_settings()
 
@@ -36,6 +37,7 @@ app.add_middleware(
 app.include_router(health_router, prefix="/api")
 app.include_router(auth_router, prefix="/api")
 app.include_router(reports_router, prefix="/api")
+app.include_router(matches_router, prefix="/api")
 
 
 # ── Root redirect ────────────────────────────────────────────────────
