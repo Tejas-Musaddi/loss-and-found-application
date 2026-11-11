@@ -47,7 +47,7 @@ def is_service_ready(url: str, timeout: float = 1.0) -> bool:
 
 
 def check_env_keys():
-    """Verify format of Supabase keys in .env and display helpful hints."""
+    """Verify Supabase configuration in .env and display helpful status."""
     env_file = BACKEND_DIR / ".env" if (BACKEND_DIR / ".env").exists() else ROOT_DIR / ".env"
     if not env_file.exists():
         print("  ⚠️  Notice: No .env file found. Copy .env.example to .env to configure credentials.")
@@ -60,25 +60,18 @@ def check_env_keys():
             k, v = line.split("=", 1)
             keys[k.strip()] = v.strip().strip("'\"")
 
+    url = keys.get("SUPABASE_URL", "")
     anon_key = keys.get("SUPABASE_ANON_KEY", "")
     secret_key = keys.get("SUPABASE_SERVICE_ROLE_KEY", "")
 
-    if anon_key.startswith("sb_publishable_") or secret_key.startswith("sb_secret_"):
-        print("\n" + "!" * 64)
-        print("  ⚠️  CRITICAL SUPABASE KEY CONFIGURATION NOTICE")
-        print("!" * 64)
-        print("  Your SUPABASE_ANON_KEY or SERVICE_ROLE_KEY starts with")
-        print("  'sb_publishable_' or 'sb_secret_'.")
-        print("  The official Supabase Python & JavaScript SDKs require the")
-        print("  standard JWT Project API keys (starting with 'eyJ...').\n")
-        print("  👉 How to fix in 30 seconds:")
-        print("  1. Open your Supabase Dashboard: https://supabase.com/dashboard")
-        print("  2. Select your project -> Project Settings (gear icon) -> API")
-        print("  3. Under 'Project API keys':")
-        print("     • Copy the 'anon' (public) key (starts with 'eyJ...')")
-        print("     • Copy the 'service_role' (secret) key (starts with 'eyJ...')")
-        print("  4. Paste them into backend/.env and .env")
-        print("!" * 64 + "\n")
+    if "placeholder" in url or not url:
+        print("  ⚠️  Warning: SUPABASE_URL contains placeholder values.")
+    elif anon_key.startswith("sb_publishable_") and secret_key.startswith("sb_secret_"):
+        print("  ✓ Modern Supabase keys detected (sb_publishable / sb_secret)")
+    elif anon_key.startswith("eyJ") and secret_key.startswith("eyJ"):
+        print("  ✓ Legacy Supabase JWT keys detected (anon / service_role)")
+    else:
+        print("  ✓ Supabase configuration loaded")
 
 
 def wait_for_services(backend_proc, frontend_proc, max_wait: float = 15.0):

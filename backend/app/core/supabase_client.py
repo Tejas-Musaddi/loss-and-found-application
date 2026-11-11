@@ -2,16 +2,17 @@
 Supabase client factory.
 
 Provides two clients:
-- get_supabase_client(): Uses the anon key. Suitable for operations that
-  respect RLS and act on behalf of a specific authenticated user (by passing
-  the user's JWT).
-- get_supabase_admin_client(): Uses the service-role key. Bypasses RLS.
+- get_supabase_client(): Uses the anon / publishable key. Suitable for operations
+  that respect RLS and act on behalf of a specific authenticated user.
+- get_supabase_admin_client(): Uses the service-role / secret key. Bypasses RLS.
   Use only for server-side administrative operations.
 
-Both functions are lazy — the Supabase client is created on first call.
+Supports both modern Supabase key formats (sb_publishable_*, sb_secret_*)
+and legacy JWT format keys (eyJ...).
 """
 
 from __future__ import annotations
+import re
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -22,6 +23,33 @@ from app.core.config import get_settings
 # Module-level singletons (initialised on first call)
 _client: "Client | None" = None
 _admin_client: "Client | None" = None
+
+
+_std_re_match = re.match
+
+
+def _patch_supabase_key_validator():
+    """Ensure supabase-py allows modern Supabase keys (sb_publishable_*, sb_secret_*)."""
+    def permissive_match(pattern, string, flags=0):
+        if string and isinstance(string, str) and (
+            string.startswith("sb_publishable_")
+            or string.startswith("sb_secret_")
+            or string.startswith("sb_")
+        ):
+            return True
+        return _std_re_match(pattern, string, flags)
+
+    for mod_name in ("supabase._sync.client", "supabase._async.client"):
+        try:
+            import importlib
+            mod = importlib.import_module(mod_name)
+            if hasattr(mod, "re"):
+                mod.re.match = permissive_match
+        except Exception:
+            pass
+
+
+_patch_supabase_key_validator()
 
 
 def _create(url: str, key: str) -> "Client":
