@@ -2,7 +2,7 @@
 Report service containing business logic and privacy rules for item reports.
 """
 
-from typing import Optional, Union
+from typing import Any, Optional, Union
 from uuid import UUID
 from fastapi import HTTPException, status
 
@@ -82,6 +82,10 @@ class ReportService:
         category: Optional[str] = None,
         status_filter: Optional[ItemStatus] = None,
         query: Optional[str] = None,
+        location: Optional[str] = None,
+        color: Optional[str] = None,
+        start_date: Optional[Any] = None,
+        end_date: Optional[Any] = None,
         page: int = 1,
         page_size: int = 20,
     ) -> ReportListResponse:
@@ -94,6 +98,10 @@ class ReportService:
             category=category,
             status=status_filter,
             query=query,
+            location=location,
+            color=color,
+            start_date=start_date,
+            end_date=end_date,
             page=page,
             page_size=page_size,
         )

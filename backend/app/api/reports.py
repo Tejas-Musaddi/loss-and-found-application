@@ -49,7 +49,11 @@ async def list_reports(
     report_type: Optional[ReportType] = Query(None, description="Filter by LOST or FOUND"),
     category: Optional[str] = Query(None, description="Filter by category"),
     status: Optional[ItemStatus] = Query(None, description="Filter by status (default OPEN)"),
-    q: Optional[str] = Query(None, description="Search keyword in title or description"),
+    q: Optional[str] = Query(None, description="Search keyword in title, description, brand, or location"),
+    color: Optional[str] = Query(None, description="Filter by item color"),
+    location: Optional[str] = Query(None, description="Filter by location name"),
+    start_date: Optional[str] = Query(None, description="Earliest incident date (ISO string)"),
+    end_date: Optional[str] = Query(None, description="Latest incident date (ISO string)"),
     page: int = Query(1, ge=1, description="Page number"),
     page_size: int = Query(20, ge=1, le=100, description="Items per page"),
 ) -> ReportListResponse:
@@ -60,6 +64,10 @@ async def list_reports(
         category=category,
         status_filter=status,
         query=q,
+        location=location,
+        color=color,
+        start_date=start_date,
+        end_date=end_date,
         page=page,
         page_size=page_size,
     )

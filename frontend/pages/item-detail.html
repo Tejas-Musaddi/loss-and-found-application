@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Item Report Details — Lost &amp; Found</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        .detail-card {
+            background: var(--color-surface);
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius-lg);
+            padding: 2.25rem;
+            box-shadow: var(--shadow-sm);
+            max-width: 820px;
+            margin: 2rem auto;
+        }
+        .detail-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid var(--color-border);
+        }
+        .detail-info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.25rem;
+            margin-bottom: 2rem;
+            background: var(--color-bg);
+            padding: 1.25rem;
+            border-radius: var(--radius);
+        }
+        .detail-item strong {
+            display: block;
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--color-text-muted);
+            margin-bottom: 0.2rem;
+        }
+        .detail-item span {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--color-text);
+        }
+        .detail-desc-box {
+            margin-bottom: 2rem;
+        }
+        .detail-desc-box h3 {
+            font-size: 1.1rem;
+            margin-bottom: 0.75rem;
+        }
+        .detail-desc-box p {
+            line-height: 1.7;
+            color: #334155;
+            white-space: pre-line;
+        }
+        .private-evidence-banner {
+            background: #fffbeb;
+            border: 1.5px solid #fde68a;
+            border-radius: var(--radius);
+            padding: 1.25rem;
+            margin-bottom: 2rem;
+        }
+        .private-evidence-banner h4 {
+            color: #92400e;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0.4rem;
+        }
+        .private-evidence-banner p {
+            color: #78350f;
+            font-size: 0.92rem;
+            margin-bottom: 0.5rem;
+        }
+        .detail-actions-row {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            border-top: 1px solid var(--color-border);
+            padding-top: 1.5rem;
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="container">
+            <a href="../index.html" class="logo">
+                <span>🔍</span> Lost &amp; Found
+            </a>
+            <nav class="nav">
+                <!-- Dynamically populated -->
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <div style="margin-top: 1.5rem;">
+            <a href="explore.html" class="btn btn-outline btn-sm">← Back to Explore</a>
+        </div>
+
+        <div class="detail-card" id="detail-card">
+            <div id="detail-loading" style="text-align: center; padding: 4rem; color: var(--color-text-muted);">
+                Loading item details...
+            </div>
+
+            <div id="detail-content" style="display: none;">
+                <div class="detail-header">
+                    <div>
+                        <div style="display: flex; gap: 0.5rem; margin-bottom: 0.5rem;">
+                            <span class="badge" id="detail-type-badge">TYPE</span>
+                            <span class="badge" id="detail-status-badge">STATUS</span>
+                        </div>
+                        <h1 style="font-size: 1.85rem; font-weight: 800;" id="detail-title">
+                            Item Title
+                        </h1>
+                    </div>
+                </div>
+
+                <!-- Attributes Grid -->
+                <div class="detail-info-grid">
+                    <div class="detail-item">
+                        <strong>Category</strong>
+                        <span id="detail-category">—</span>
+                    </div>
+                    <div class="detail-item">
+                        <strong>Primary Colour</strong>
+                        <span id="detail-color">—</span>
+                    </div>
+                    <div class="detail-item">
+                        <strong>Brand / Model</strong>
+                        <span id="detail-brand">—</span>
+                    </div>
+                    <div class="detail-item">
+                        <strong>Incident Date</strong>
+                        <span id="detail-date">—</span>
+                    </div>
+                    <div class="detail-item">
+                        <strong>General Location</strong>
+                        <span id="detail-location">—</span>
+                    </div>
+                    <div class="detail-item">
+                        <strong>Area / Specifics</strong>
+                        <span id="detail-location-details">—</span>
+                    </div>
+                </div>
+
+                <!-- Description -->
+                <div class="detail-desc-box">
+                    <h3>Public Description</h3>
+                    <p id="detail-description">—</p>
+                </div>
+
+                <!-- Image Preview (if present) -->
+                <div id="detail-image-box" style="margin-bottom: 2rem; display: none;">
+                    <h3 style="font-size: 1.1rem; margin-bottom: 0.75rem;">Item Photo</h3>
+                    <img id="detail-image" src="" alt="Item photo" style="max-height: 380px; border-radius: var(--radius); border: 1px solid var(--color-border);">
+                </div>
+
+                <!-- Private Details (Confidential Box) -->
+                <div class="private-evidence-banner" id="detail-private-box" style="display: none;">
+                    <h4>🔒 Confidential Identifying Evidence</h4>
+                    <p>
+                        Visible only to you and authorized staff/security. Used to authenticate genuine claims.
+                    </p>
+                    <div style="background: #ffffff; padding: 0.75rem 1rem; border-radius: var(--radius-sm); border: 1px solid #fde68a; font-family: monospace; font-size: 0.95rem;" id="detail-private-text">
+                    </div>
+                </div>
+
+                <!-- Interactive Actions -->
+                <div class="detail-actions-row">
+                    <button id="btn-claim-action" class="btn btn-secondary" style="display: none;">
+                        🛡️ Submit Claim for this Item
+                    </button>
+                    <button id="btn-matches-action" class="btn btn-primary">
+                        🎯 Find Potential Matches
+                    </button>
+                    <button id="btn-edit-action" class="btn btn-outline" style="display: none;">
+                        ✏️ Edit Report
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2026 Lost &amp; Found Management System. Built for campus communities.</p>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/app.js"></script>
+
+    <script>
+        let currentItem = null;
+
+        async function loadItemDetail() {
+            const params = new URLSearchParams(window.location.search);
+            const itemId = params.get('id');
+
+            if (!itemId) {
+                document.getElementById('detail-loading').textContent = 'Error: No item ID specified in URL.';
+                return;
+            }
+
+            try {
+                const item = await apiFetch(`/reports/${itemId}`);
+                currentItem = item;
+
+                document.getElementById('detail-loading').style.display = 'none';
+                document.getElementById('detail-content').style.display = 'block';
+
+                // Badges
+                const typeBadge = document.getElementById('detail-type-badge');
+                typeBadge.textContent = item.report_type;
+                typeBadge.className = `badge ${item.report_type === 'LOST' ? 'badge-lost' : 'badge-found'}`;
+
+                const statusBadge = document.getElementById('detail-status-badge');
+                statusBadge.textContent = item.status;
+                statusBadge.className = `badge badge-${item.status.toLowerCase()}`;
+
+                // Content
+                document.getElementById('detail-title').textContent = item.title;
+                document.getElementById('detail-category').textContent = item.category;
+                document.getElementById('detail-color').textContent = item.color || 'Unspecified';
+                document.getElementById('detail-brand').textContent = item.brand || 'Unspecified';
+                document.getElementById('detail-date').textContent = new Date(item.incident_date).toLocaleString();
+                document.getElementById('detail-location').textContent = item.location_name;
+                document.getElementById('detail-location-details').textContent = item.location_details || 'None provided';
+                document.getElementById('detail-description').textContent = item.description;
+
+                // Image
+                if (item.image_url) {
+                    const imgBox = document.getElementById('detail-image-box');
+                    const img = document.getElementById('detail-image');
+                    img.src = item.image_url;
+                    imgBox.style.display = 'block';
+                }
+
+                // Private details
+                if (item.private_details) {
+                    const privBox = document.getElementById('detail-private-box');
+                    document.getElementById('detail-private-text').textContent = item.private_details;
+                    privBox.style.display = 'block';
+                }
+
+                // Wire Actions
+                const profile = window.Auth ? window.Auth.getProfile() : null;
+                const isOwner = profile && profile.id === item.reporter_id;
+
+                if (item.report_type === 'FOUND' && item.status === 'OPEN' && !isOwner) {
+                    const claimBtn = document.getElementById('btn-claim-action');
+                    claimBtn.style.display = 'inline-flex';
+                    claimBtn.onclick = () => {
+                        window.location.href = `my-claims.html?claim_report_id=${item.id}`;
+                    };
+                }
+
+                if (isOwner && item.status === 'OPEN') {
+                    const editBtn = document.getElementById('btn-edit-action');
+                    editBtn.style.display = 'inline-flex';
+                    editBtn.onclick = () => {
+                        showToast('Report editing opened.', 'info');
+                    };
+                }
+
+                document.getElementById('btn-matches-action').onclick = () => {
+                    window.location.href = `matches.html?report_id=${item.id}`;
+                };
+
+            } catch (err) {
+                console.error('Item detail error:', err);
+                document.getElementById('detail-loading').textContent = `Could not load report: ${err.message}`;
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (window.Auth) {
+                window.Auth.onAuthStateChange(() => {
+                    loadItemDetail();
+                });
+            }
+            loadItemDetail();
+        });
+    </script>
+</body>
+</html>

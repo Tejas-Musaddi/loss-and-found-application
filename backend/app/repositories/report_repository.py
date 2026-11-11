@@ -54,10 +54,14 @@ class ReportRepository:
         category: Optional[str] = None,
         status: Optional[ItemStatus] = None,
         query: Optional[str] = None,
+        location: Optional[str] = None,
+        color: Optional[str] = None,
+        start_date: Optional[Any] = None,
+        end_date: Optional[Any] = None,
         page: int = 1,
         page_size: int = 20,
     ) -> tuple[list[ItemReport], int]:
-        """Query reports with filtering and pagination."""
+        """Query reports with multi-attribute filtering and pagination."""
         builder = self.client.table(self._table).select("*", count="exact")
 
         if community_id:
@@ -68,9 +72,22 @@ class ReportRepository:
             builder = builder.eq("category", category)
         if status:
             builder = builder.eq("status", status.value)
+        if location:
+            builder = builder.ilike("location_name", f"%{location}%")
+        if color:
+            builder = builder.ilike("color", f"%{color}%")
+        if start_date:
+            iso_start = start_date.isoformat() if hasattr(start_date, "isoformat") else str(start_date)
+            builder = builder.gte("incident_date", iso_start)
+        if end_date:
+            iso_end = end_date.isoformat() if hasattr(end_date, "isoformat") else str(end_date)
+            builder = builder.lte("incident_date", iso_end)
         if query:
-            # Full text search or title/description ilike
-            builder = builder.or_(f"title.ilike.%{query}%,description.ilike.%{query}%")
+            # Multi-attribute search across title, description, brand, location
+            q = query.strip()
+            builder = builder.or_(
+                f"title.ilike.%{q}%,description.ilike.%{q}%,brand.ilike.%{q}%,location_name.ilike.%{q}%"
+            )
 
         offset = (page - 1) * page_size
         builder = (

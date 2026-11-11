@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Explore &amp; Search Reports — Lost &amp; Found</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        .filter-card {
+            background: var(--color-surface);
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius-lg);
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            box-shadow: var(--shadow-sm);
+        }
+        .filter-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 1.5rem;
+        }
+        .report-card {
+            background: var(--color-surface);
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius-lg);
+            padding: 1.5rem;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+        .report-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+        .report-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 0.75rem;
+        }
+        .report-card-title {
+            font-size: 1.15rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            color: var(--color-text);
+        }
+        .report-card-meta {
+            font-size: 0.85rem;
+            color: var(--color-text-muted);
+            margin-bottom: 0.75rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+        .report-card-desc {
+            font-size: 0.9rem;
+            color: #334155;
+            margin-bottom: 1.25rem;
+            flex: 1;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .report-card-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-top: 1px solid var(--color-border);
+            padding-top: 1rem;
+            margin-top: auto;
+        }
+        .pagination-bar {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            margin: 2.5rem 0;
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="container">
+            <a href="../index.html" class="logo">
+                <span>🔍</span> Lost &amp; Found
+            </a>
+            <nav class="nav">
+                <!-- Dynamically populated -->
+            </nav>
+        </div>
+    </header>
+
+    <main class="container section">
+        <div style="margin-bottom: 2rem;">
+            <h1 style="font-size: 2rem; font-weight: 800; margin-bottom: 0.5rem;">
+                Browse &amp; Search Reports
+            </h1>
+            <p style="color: var(--color-text-muted);">
+                Explore lost and found item reports across the campus community.
+            </p>
+        </div>
+
+        <!-- Filter & Search Controls -->
+        <div class="filter-card">
+            <form id="filter-form">
+                <div style="display: flex; gap: 0.75rem;">
+                    <input
+                        type="text"
+                        id="filter-q"
+                        class="form-control"
+                        placeholder="Search by keywords, title, brand, or location..."
+                    >
+                    <button type="submit" class="btn btn-primary" style="white-space: nowrap;">
+                        🔍 Search
+                    </button>
+                    <button type="button" id="btn-reset-filters" class="btn btn-outline" style="white-space: nowrap;">
+                        Reset
+                    </button>
+                </div>
+
+                <div class="filter-grid">
+                    <div>
+                        <label class="form-label" for="filter-type">Report Type</label>
+                        <select id="filter-type" class="form-control">
+                            <option value="">All Types (Lost &amp; Found)</option>
+                            <option value="LOST">Lost Items</option>
+                            <option value="FOUND">Found Items</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="form-label" for="filter-category">Category</label>
+                        <select id="filter-category" class="form-control">
+                            <option value="">All Categories</option>
+                            <option value="Electronics">Electronics</option>
+                            <option value="Bags & Wallets">Bags &amp; Wallets</option>
+                            <option value="Keys">Keys &amp; Fobs</option>
+                            <option value="Cards & IDs">Student IDs &amp; Cards</option>
+                            <option value="Books & Stationery">Books &amp; Stationery</option>
+                            <option value="Clothing & Apparel">Clothing &amp; Accessories</option>
+                            <option value="Jewelry & Watches">Jewelry &amp; Watches</option>
+                            <option value="Bottles & Tumblers">Bottles &amp; Tumblers</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="form-label" for="filter-status">Status</label>
+                        <select id="filter-status" class="form-control">
+                            <option value="">All Statuses</option>
+                            <option value="OPEN" selected>OPEN (Active)</option>
+                            <option value="CLAIMED">CLAIMED</option>
+                            <option value="RECOVERED">RECOVERED</option>
+                            <option value="CLOSED">CLOSED</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="form-label" for="filter-location">Location</label>
+                        <input
+                            type="text"
+                            id="filter-location"
+                            class="form-control"
+                            placeholder="e.g. Library, Cafeteria"
+                        >
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- Result Header -->
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem;">
+            <div id="results-count" style="font-weight: 600; color: var(--color-text-muted);">
+                Loading reports...
+            </div>
+            <div>
+                <a href="report-lost.html" class="btn btn-primary btn-sm">+ Report Lost</a>
+                <a href="report-found.html" class="btn btn-secondary btn-sm">+ Report Found</a>
+            </div>
+        </div>
+
+        <!-- Cards Grid -->
+        <div class="cards-grid" id="reports-grid">
+            <!-- Dynamically populated -->
+        </div>
+
+        <!-- Pagination -->
+        <div class="pagination-bar" id="pagination-bar" style="display: none;">
+            <button id="btn-prev-page" class="btn btn-outline btn-sm">← Previous</button>
+            <span id="page-indicator" style="font-size: 0.9rem; font-weight: 600;">Page 1</span>
+            <button id="btn-next-page" class="btn btn-outline btn-sm">Next →</button>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2026 Lost &amp; Found Management System. Built for campus communities.</p>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/app.js"></script>
+
+    <script>
+        let currentPage = 1;
+        const pageSize = 12;
+
+        async function fetchReports() {
+            const grid = document.getElementById('reports-grid');
+            const countEl = document.getElementById('results-count');
+
+            const q = document.getElementById('filter-q').value.trim();
+            const reportType = document.getElementById('filter-type').value;
+            const category = document.getElementById('filter-category').value;
+            const status = document.getElementById('filter-status').value;
+            const location = document.getElementById('filter-location').value.trim();
+
+            const params = new URLSearchParams();
+            if (q) params.set('q', q);
+            if (reportType) params.set('report_type', reportType);
+            if (category) params.set('category', category);
+            if (status) params.set('status', status);
+            if (location) params.set('location', location);
+            params.set('page', currentPage);
+            params.set('page_size', pageSize);
+
+            try {
+                grid.innerHTML = '<div style="grid-column: 1/-1; text-align: center; padding: 3rem; color: var(--color-text-muted);">Searching items...</div>';
+
+                const data = await apiFetch(`/reports?${params.toString()}`);
+                const items = data.items || [];
+                const total = data.total || 0;
+
+                countEl.textContent = `Showing ${items.length} of ${total} item reports`;
+
+                if (items.length === 0) {
+                    grid.innerHTML = `
+                        <div style="grid-column: 1/-1; text-align: center; padding: 4rem 1rem; background: var(--color-surface); border-radius: var(--radius-lg); border: 1px solid var(--color-border);">
+                            <div style="font-size: 3rem; margin-bottom: 1rem;">🔍</div>
+                            <h3 style="margin-bottom: 0.5rem;">No matching reports found</h3>
+                            <p style="color: var(--color-text-muted); max-width: 450px; margin: 0 auto 1.5rem;">
+                                We couldn't find any reports matching your current search criteria. Try broadening your keywords or clearing filters.
+                            </p>
+                            <button onclick="document.getElementById('btn-reset-filters').click()" class="btn btn-primary btn-sm">Clear All Filters</button>
+                        </div>
+                    `;
+                    document.getElementById('pagination-bar').style.display = 'none';
+                    return;
+                }
+
+                grid.innerHTML = items.map(item => {
+                    const typeBadge = item.report_type === 'LOST' ? 'badge-lost' : 'badge-found';
+                    const statusBadge = `badge-${item.status.toLowerCase()}`;
+                    const formattedDate = new Date(item.incident_date).toLocaleDateString(undefined, {
+                        month: 'short', day: 'numeric', year: 'numeric'
+                    });
+
+                    const actionBtn = item.report_type === 'FOUND' && item.status === 'OPEN'
+                        ? `<a href="item-detail.html?id=${item.id}&action=claim" class="btn btn-secondary btn-sm">Claim This Item</a>`
+                        : `<a href="item-detail.html?id=${item.id}" class="btn btn-outline btn-sm">View Details</a>`;
+
+                    return `
+                        <div class="report-card">
+                            <div class="report-card-header">
+                                <span class="badge ${typeBadge}">${item.report_type}</span>
+                                <span class="badge ${statusBadge}">${item.status}</span>
+                            </div>
+                            <h3 class="report-card-title">${item.title}</h3>
+                            <div class="report-card-meta">
+                                <div>📁 <strong>Category:</strong> ${item.category}</div>
+                                <div>📍 <strong>Location:</strong> ${item.location_name}</div>
+                                <div>📅 <strong>Date:</strong> ${formattedDate}</div>
+                                ${item.color ? `<div>🎨 <strong>Colour:</strong> ${item.color}</div>` : ''}
+                            </div>
+                            <p class="report-card-desc">${item.description}</p>
+                            <div class="report-card-footer">
+                                <span style="font-size: 0.8rem; color: var(--color-text-muted);">
+                                    Matches: <strong>${item.match_count || 0}</strong>
+                                </span>
+                                ${actionBtn}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                // Update pagination
+                const paginationBar = document.getElementById('pagination-bar');
+                if (total > pageSize) {
+                    paginationBar.style.display = 'flex';
+                    document.getElementById('page-indicator').textContent = `Page ${currentPage} of ${Math.ceil(total / pageSize)}`;
+                    document.getElementById('btn-prev-page').disabled = currentPage <= 1;
+                    document.getElementById('btn-next-page').disabled = !data.has_next;
+                } else {
+                    paginationBar.style.display = 'none';
+                }
+            } catch (err) {
+                console.error('Fetch error:', err);
+                grid.innerHTML = `
+                    <div style="grid-column: 1/-1; text-align: center; padding: 3rem; color: var(--color-danger);">
+                        Failed to load reports: ${err.message}. Please verify your network and login status.
+                    </div>
+                `;
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // Read query params from landing page search
+            const params = new URLSearchParams(window.location.search);
+            if (params.get('q')) {
+                document.getElementById('filter-q').value = params.get('q');
+            }
+            if (params.get('type')) {
+                document.getElementById('filter-type').value = params.get('type');
+            }
+
+            document.getElementById('filter-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                currentPage = 1;
+                fetchReports();
+            });
+
+            document.getElementById('btn-reset-filters').addEventListener('click', () => {
+                document.getElementById('filter-q').value = '';
+                document.getElementById('filter-type').value = '';
+                document.getElementById('filter-category').value = '';
+                document.getElementById('filter-status').value = 'OPEN';
+                document.getElementById('filter-location').value = '';
+                currentPage = 1;
+                fetchReports();
+            });
+
+            document.getElementById('btn-prev-page').addEventListener('click', () => {
+                if (currentPage > 1) {
+                    currentPage--;
+                    fetchReports();
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+            });
+
+            document.getElementById('btn-next-page').addEventListener('click', () => {
+                currentPage++;
+                fetchReports();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+
+            fetchReports();
+        });
+    </script>
+</body>
+</html>
