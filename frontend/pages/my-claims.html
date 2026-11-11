@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Claims — Lost &amp; Found</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        .claim-card {
+            background: var(--color-surface);
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius-lg);
+            padding: 1.5rem;
+            margin-bottom: 1.25rem;
+            box-shadow: var(--shadow-sm);
+        }
+        .claim-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 0.75rem;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+        .claim-body {
+            font-size: 0.92rem;
+            color: #334155;
+            margin-bottom: 1rem;
+        }
+        .admin-note-box {
+            background: #f1f5f9;
+            border-left: 3px solid var(--color-primary);
+            padding: 0.75rem 1rem;
+            border-radius: var(--radius-sm);
+            font-size: 0.85rem;
+            margin-top: 0.75rem;
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="container">
+            <a href="../index.html" class="logo">
+                <span>🔍</span> Lost &amp; Found
+            </a>
+            <nav class="nav">
+                <!-- Dynamically populated -->
+            </nav>
+        </div>
+    </header>
+
+    <main class="container section">
+        <div style="margin-bottom: 1.5rem;">
+            <a href="dashboard.html" class="btn btn-outline btn-sm">← Back to Dashboard</a>
+        </div>
+
+        <!-- NEW CLAIM SUBMISSION BOX (Shown when ?claim_report_id=... is in URL) -->
+        <div id="new-claim-section" style="display: none; margin-bottom: 2.5rem;">
+            <div class="form-card" style="margin: 0 auto; max-width: 720px;">
+                <div class="form-header">
+                    <h1>Submit Ownership Claim</h1>
+                    <p id="target-item-info">File a claim to prove this found item belongs to you.</p>
+                </div>
+
+                <form id="submit-claim-form">
+                    <div class="form-group">
+                        <label class="form-label" for="claim-reason">Why does this item belong to you? <span class="required">*</span></label>
+                        <textarea
+                            id="claim-reason"
+                            class="form-control"
+                            placeholder="e.g. I lost my wallet yesterday on the 2nd floor of the campus library around 3 PM."
+                            required
+                        ></textarea>
+                    </div>
+
+                    <div class="form-privacy-box">
+                        <strong>🔒 Private Ownership Proof</strong>
+                        <p>
+                            Describe unique identifiers that only the true owner would know.
+                            Administrators use this to verify your ownership before releasing the item.
+                        </p>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="claim-proof">Confidential Identifying Details <span class="required">*</span></label>
+                        <textarea
+                            id="claim-proof"
+                            class="form-control"
+                            placeholder="e.g. Serial number, student ID ending in 42, lockscreen wallpaper, purchase receipt details, secret engraving."
+                            required
+                        ></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="claim-image">Proof Image / Receipt URL (Optional)</label>
+                        <input
+                            type="url"
+                            id="claim-image"
+                            class="form-control"
+                            placeholder="https://... (photo of original box, serial sticker, or receipt)"
+                        >
+                    </div>
+
+                    <button type="submit" id="btn-submit-claim" class="btn btn-primary btn-lg" style="width: 100%;">
+                        🛡️ Submit Claim for Verification
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- MY CLAIMS LIST -->
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem;">
+            <div>
+                <h1 style="font-size: 1.75rem; font-weight: 800;">My Submitted Claims</h1>
+                <p style="color: var(--color-text-muted); font-size: 0.95rem;">
+                    Track ownership review and collection status.
+                </p>
+            </div>
+            <a href="explore.html" class="btn btn-outline btn-sm">Browse Found Items</a>
+        </div>
+
+        <div id="claims-list-container">
+            <div style="text-align: center; padding: 4rem; color: var(--color-text-muted);">
+                Loading your claims...
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2026 Lost &amp; Found Management System. Built for campus communities.</p>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/app.js"></script>
+
+    <script>
+        let targetReportId = null;
+
+        async function loadMyClaims() {
+            const container = document.getElementById('claims-list-container');
+            try {
+                const claims = await apiFetch('/me/claims');
+
+                if (!claims || claims.length === 0) {
+                    container.innerHTML = `
+                        <div style="text-align: center; padding: 4rem 1rem; background: var(--color-surface); border-radius: var(--radius-lg); border: 1px solid var(--color-border);">
+                            <div style="font-size: 3rem; margin-bottom: 1rem;">🛡️</div>
+                            <h3 style="margin-bottom: 0.5rem;">No claims submitted yet</h3>
+                            <p style="color: var(--color-text-muted); max-width: 450px; margin: 0 auto 1.5rem;">
+                                If you spot an item in the Explore catalog that belongs to you, open it and click "Submit Claim".
+                            </p>
+                            <a href="explore.html?type=FOUND" class="btn btn-primary btn-sm">Explore Found Items</a>
+                        </div>
+                    `;
+                    return;
+                }
+
+                container.innerHTML = claims.map(c => {
+                    const statusClass = 
+                        c.status === 'APPROVED' ? 'badge-recovered' :
+                        c.status === 'REJECTED' ? 'badge-closed' :
+                        c.status === 'SUBMITTED' ? 'badge-open' : 'badge-claimed';
+
+                    const canWithdraw = c.status === 'SUBMITTED' || c.status === 'UNDER_REVIEW';
+                    const withdrawBtn = canWithdraw
+                        ? `<button class="btn btn-outline btn-sm" onclick="withdrawClaim('${c.id}')" style="color: var(--color-danger); border-color: var(--color-danger);">Withdraw Claim</button>`
+                        : '';
+
+                    const notesBlock = c.review_notes
+                        ? `<div class="admin-note-box"><strong>Staff Review Notes:</strong> ${c.review_notes}</div>`
+                        : '';
+
+                    return `
+                        <div class="claim-card">
+                            <div class="claim-top">
+                                <div>
+                                    <span class="badge ${statusClass}">${c.status}</span>
+                                    <span style="font-size: 0.85rem; color: var(--color-text-muted); margin-left: 0.5rem;">
+                                        Submitted on ${new Date(c.created_at).toLocaleDateString()}
+                                    </span>
+                                </div>
+                                <div>
+                                    ${withdrawBtn}
+                                    <a href="item-detail.html?id=${c.report_id}" class="btn btn-outline btn-sm">View Item</a>
+                                </div>
+                            </div>
+                            <div class="claim-body">
+                                <strong>Reason:</strong> ${c.claim_reason}
+                            </div>
+                            ${notesBlock}
+                        </div>
+                    `;
+                }).join('');
+
+            } catch (err) {
+                console.error('Claims load error:', err);
+                container.innerHTML = `
+                    <div style="text-align: center; padding: 3rem; color: var(--color-danger);">
+                        Failed to load claims: ${err.message}
+                    </div>
+                `;
+            }
+        }
+
+        async function withdrawClaim(claimId) {
+            if (!confirm('Are you sure you want to withdraw this claim?')) return;
+            try {
+                await apiFetch(`/claims/${claimId}/withdraw`, { method: 'POST' });
+                showToast('Claim withdrawn successfully.', 'info');
+                loadMyClaims();
+            } catch (err) {
+                showToast(`Failed to withdraw: ${err.message}`, 'error');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const params = new URLSearchParams(window.location.search);
+            targetReportId = params.get('claim_report_id');
+
+            if (targetReportId) {
+                document.getElementById('new-claim-section').style.display = 'block';
+                apiFetch(`/reports/${targetReportId}`)
+                    .then(r => {
+                        document.getElementById('target-item-info').textContent = 
+                            `Filing claim for: "${r.title}" (Found at: ${r.location_name})`;
+                    })
+                    .catch(() => {});
+            }
+
+            document.getElementById('submit-claim-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const btn = document.getElementById('btn-submit-claim');
+                const reason = document.getElementById('claim-reason').value.trim();
+                const proof = document.getElementById('claim-proof').value.trim();
+                const img = document.getElementById('claim-image').value.trim();
+
+                try {
+                    btn.disabled = true;
+                    btn.textContent = 'Submitting claim...';
+
+                    await apiFetch(`/reports/${targetReportId}/claims`, {
+                        method: 'POST',
+                        body: JSON.stringify({
+                            claim_reason: reason,
+                            proof_description: proof,
+                            proof_image_url: img || null,
+                        }),
+                    });
+
+                    showToast('Claim submitted! Campus administration will review your evidence.', 'success');
+                    document.getElementById('new-claim-section').style.display = 'none';
+                    loadMyClaims();
+                } catch (err) {
+                    showToast(err.message || 'Failed to submit claim.', 'error');
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = '🛡️ Submit Claim for Verification';
+                }
+            });
+
+            if (window.Auth) {
+                window.Auth.onAuthStateChange(() => {
+                    loadMyClaims();
+                });
+            }
+            loadMyClaims();
+        });
+    </script>
+</body>
+</html>

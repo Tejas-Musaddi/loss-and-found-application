@@ -2,6 +2,14 @@
 Pydantic validation schemas.
 """
 
+from app.schemas.claim import (
+    ClaimCreate,
+    ClaimDecisionRequest,
+    ClaimDetailResponse,
+    ClaimResponse,
+    HandoverCreate,
+    RecoveryResponse,
+)
 from app.schemas.match import (
     MatchBreakdown,
     MatchFeedbackCreate,
@@ -31,4 +39,10 @@ __all__ = [
     "MatchListResponse",
     "MatchFeedbackCreate",
     "MatchFeedbackResponse",
+    "ClaimCreate",
+    "ClaimResponse",
+    "ClaimDetailResponse",
+    "ClaimDecisionRequest",
+    "HandoverCreate",
+    "RecoveryResponse",
 ]
