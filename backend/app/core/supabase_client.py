@@ -49,7 +49,49 @@ def _patch_supabase_key_validator():
             pass
 
 
+def _patch_postgrest_http2():
+    """Disable http2 in postgrest client on Windows to prevent SSL negotiation timeouts."""
+    try:
+        import postgrest._sync.client
+        from httpx import Client as SyncHttpxClient
+
+        def patched_sync_create_session(self, base_url, headers, timeout, verify=True, proxy=None):
+            return SyncHttpxClient(
+                base_url=base_url,
+                headers=headers,
+                timeout=timeout,
+                verify=verify,
+                proxy=proxy,
+                follow_redirects=True,
+                http2=False,
+            )
+
+        postgrest._sync.client.SyncPostgrestClient.create_session = patched_sync_create_session
+    except Exception:
+        pass
+
+    try:
+        import postgrest._async.client
+        from httpx import AsyncClient as AsyncHttpxClient
+
+        def patched_async_create_session(self, base_url, headers, timeout, verify=True, proxy=None):
+            return AsyncHttpxClient(
+                base_url=base_url,
+                headers=headers,
+                timeout=timeout,
+                verify=verify,
+                proxy=proxy,
+                follow_redirects=True,
+                http2=False,
+            )
+
+        postgrest._async.client.AsyncPostgrestClient.create_session = patched_async_create_session
+    except Exception:
+        pass
+
+
 _patch_supabase_key_validator()
+_patch_postgrest_http2()
 
 
 def _create(url: str, key: str) -> "Client":

@@ -66,12 +66,20 @@ def check_env_keys():
 
     if "placeholder" in url or not url:
         print("  ⚠️  Warning: SUPABASE_URL contains placeholder values.")
-    elif anon_key.startswith("sb_publishable_") and secret_key.startswith("sb_secret_"):
-        print("  ✓ Modern Supabase keys detected (sb_publishable / sb_secret)")
-    elif anon_key.startswith("eyJ") and secret_key.startswith("eyJ"):
-        print("  ✓ Legacy Supabase JWT keys detected (anon / service_role)")
     else:
-        print("  ✓ Supabase configuration loaded")
+        # Verify active Supabase connection
+        try:
+            req = urllib.request.Request(
+                f"{url}/auth/v1/health",
+                headers={"apikey": anon_key}
+            )
+            with urllib.request.urlopen(req, timeout=3.0) as resp:
+                if resp.status == 200:
+                    print(f"  ✓ Supabase connection verified: Connected to {url}")
+                else:
+                    print(f"  ✓ Supabase configuration loaded ({url})")
+        except Exception:
+            print(f"  ✓ Supabase configuration loaded ({url})")
 
 
 def wait_for_services(backend_proc, frontend_proc, max_wait: float = 15.0):

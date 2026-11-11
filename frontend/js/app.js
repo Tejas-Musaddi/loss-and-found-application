@@ -5,8 +5,8 @@
 // ── Configuration ───────────────────────────────────────────
 const CONFIG = {
     API_BASE: 'http://localhost:8000/api',
-    SUPABASE_URL: '',
-    SUPABASE_ANON_KEY: '',
+    SUPABASE_URL: 'https://uslgnkibfcqkgobekchh.supabase.co',
+    SUPABASE_ANON_KEY: 'sb_publishable_ad9vUGCj4aH4ZR1DdmLmew_ITwAt8Za',
 };
 
 // ── Toast Notifications ─────────────────────────────────────
