@@ -1,1 +1,7 @@
-# Data access layer
+"""
+Repository layer modules.
+"""
+
+from app.repositories.profile_repository import ProfileRepository
+
+__all__ = ["ProfileRepository"]

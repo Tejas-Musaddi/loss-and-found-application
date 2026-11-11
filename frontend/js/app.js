@@ -29,6 +29,16 @@ async function apiFetch(path, options = {}) {
         },
     };
 
+    // Attach Authorization header automatically if authenticated
+    if (window.Auth && window.Auth.getAccessToken) {
+        try {
+            const token = await window.Auth.getAccessToken();
+            if (token && (!options.headers || !options.headers.Authorization)) {
+                defaults.headers['Authorization'] = `Bearer ${token}`;
+            }
+        } catch (_) {}
+    }
+
     // Merge headers
     const merged = {
         ...defaults,
@@ -63,6 +73,11 @@ async function checkHealth() {
 // ── Event Wiring ────────────────────────────────────────────
 
 document.addEventListener('DOMContentLoaded', () => {
+    // Initialize Auth
+    if (window.Auth) {
+        window.Auth.init();
+    }
+
     // Run health check on page load
     checkHealth();
 
