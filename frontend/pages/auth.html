@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In &amp; Register — Lost &amp; Found</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        .auth-tabs {
+            display: flex;
+            border-bottom: 2px solid var(--color-border);
+            margin-bottom: 1.75rem;
+        }
+        .auth-tab {
+            flex: 1;
+            text-align: center;
+            padding: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            color: var(--color-text-muted);
+            border-bottom: 2px solid transparent;
+            margin-bottom: -2px;
+            transition: all 0.2s;
+        }
+        .auth-tab.active {
+            color: var(--color-primary);
+            border-bottom-color: var(--color-primary);
+        }
+        .auth-panel {
+            display: none;
+        }
+        .auth-panel.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="container">
+            <a href="../index.html" class="logo">
+                <span>🔍</span> Lost &amp; Found
+            </a>
+            <nav class="nav">
+                <a href="../index.html">Home</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <div class="form-card">
+            <div class="auth-tabs">
+                <div class="auth-tab active" id="tab-login" onclick="switchAuthTab('login')">
+                    Log In
+                </div>
+                <div class="auth-tab" id="tab-register" onclick="switchAuthTab('register')">
+                    Create Account
+                </div>
+            </div>
+
+            <!-- LOGIN PANEL -->
+            <div class="auth-panel active" id="panel-login">
+                <div class="form-header">
+                    <h1>Welcome Back</h1>
+                    <p>Enter your campus credentials to access your reports and claims.</p>
+                </div>
+
+                <form id="login-form">
+                    <div class="form-group">
+                        <label class="form-label" for="login-email">Campus Email <span class="required">*</span></label>
+                        <input
+                            type="email"
+                            id="login-email"
+                            class="form-control"
+                            placeholder="student@university.edu"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="login-password">Password <span class="required">*</span></label>
+                        <input
+                            type="password"
+                            id="login-password"
+                            class="form-control"
+                            placeholder="••••••••"
+                            required
+                        >
+                    </div>
+
+                    <button type="submit" id="btn-submit-login" class="btn btn-primary" style="width: 100%;">
+                        Log In
+                    </button>
+                </form>
+            </div>
+
+            <!-- REGISTER PANEL -->
+            <div class="auth-panel" id="panel-register">
+                <div class="form-header">
+                    <h1>Join Campus Community</h1>
+                    <p>Register as a student, faculty member, or campus staff.</p>
+                </div>
+
+                <form id="register-form">
+                    <div class="form-group">
+                        <label class="form-label" for="reg-name">Full Name <span class="required">*</span></label>
+                        <input
+                            type="text"
+                            id="reg-name"
+                            class="form-control"
+                            placeholder="Alex Morgan"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="reg-email">Campus Email <span class="required">*</span></label>
+                        <input
+                            type="email"
+                            id="reg-email"
+                            class="form-control"
+                            placeholder="alex@university.edu"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label" for="reg-id">Student / Staff ID</label>
+                            <input
+                                type="text"
+                                id="reg-id"
+                                class="form-control"
+                                placeholder="STU-2024-918"
+                            >
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="reg-dept">Department</label>
+                            <input
+                                type="text"
+                                id="reg-dept"
+                                class="form-control"
+                                placeholder="Engineering"
+                            >
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="reg-password">Password <span class="required">*</span></label>
+                        <input
+                            type="password"
+                            id="reg-password"
+                            class="form-control"
+                            placeholder="Minimum 6 characters"
+                            minlength="6"
+                            required
+                        >
+                    </div>
+
+                    <button type="submit" id="btn-submit-register" class="btn btn-primary" style="width: 100%;">
+                        Create Account
+                    </button>
+                </form>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2026 Lost &amp; Found Management System. Built for campus communities.</p>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/app.js"></script>
+
+    <script>
+        function switchAuthTab(mode) {
+            const loginTab = document.getElementById('tab-login');
+            const regTab = document.getElementById('tab-register');
+            const loginPanel = document.getElementById('panel-login');
+            const regPanel = document.getElementById('panel-register');
+
+            if (mode === 'register') {
+                loginTab.classList.remove('active');
+                regTab.classList.add('active');
+                loginPanel.classList.remove('active');
+                regPanel.classList.add('active');
+            } else {
+                regTab.classList.remove('active');
+                loginTab.classList.add('active');
+                regPanel.classList.remove('active');
+                loginPanel.classList.add('active');
+            }
+        }
+
+        // Check URL query param for default mode (?mode=register)
+        document.addEventListener('DOMContentLoaded', () => {
+            const params = new URLSearchParams(window.location.search);
+            if (params.get('mode') === 'register') {
+                switchAuthTab('register');
+            }
+
+            // Wire Login Form
+            document.getElementById('login-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const email = document.getElementById('login-email').value.trim();
+                const password = document.getElementById('login-password').value;
+                const btn = document.getElementById('btn-submit-login');
+
+                try {
+                    btn.disabled = true;
+                    btn.textContent = 'Signing in...';
+                    await window.Auth.login(email, password);
+                    showToast('Welcome back! Logged in successfully.', 'success');
+                    setTimeout(() => {
+                        window.location.href = 'dashboard.html';
+                    }, 600);
+                } catch (err) {
+                    showToast(err.message || 'Login failed. Please check credentials.', 'error');
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = 'Log In';
+                }
+            });
+
+            // Wire Register Form
+            document.getElementById('register-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const name = document.getElementById('reg-name').value.trim();
+                const email = document.getElementById('reg-email').value.trim();
+                const id = document.getElementById('reg-id').value.trim();
+                const dept = document.getElementById('reg-dept').value.trim();
+                const password = document.getElementById('reg-password').value;
+                const btn = document.getElementById('btn-submit-register');
+
+                try {
+                    btn.disabled = true;
+                    btn.textContent = 'Creating account...';
+                    await window.Auth.register(email, password, name, id, dept);
+                    showToast('Account created! Please check your email to verify.', 'success');
+                    setTimeout(() => {
+                        switchAuthTab('login');
+                    }, 1200);
+                } catch (err) {
+                    showToast(err.message || 'Registration failed.', 'error');
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = 'Create Account';
+                }
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Member Dashboard — Lost &amp; Found</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <header class="header">
+        <div class="container">
+            <a href="../index.html" class="logo">
+                <span>🔍</span> Lost &amp; Found
+            </a>
+            <nav class="nav">
+                <!-- Dynamically populated by app.js -->
+            </nav>
+        </div>
+    </header>
+
+    <div class="dashboard-header">
+        <div class="container">
+            <div class="dashboard-title-row">
+                <div>
+                    <h1 style="font-size: 1.85rem; font-weight: 800;" id="user-greeting">
+                        Welcome to your Dashboard
+                    </h1>
+                    <p style="color: var(--color-text-muted);" id="user-meta">
+                        Campus Lost &amp; Found Community Member
+                    </p>
+                </div>
+                <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+                    <a href="report-lost.html" class="btn btn-primary">
+                        📢 Report Lost Item
+                    </a>
+                    <a href="report-found.html" class="btn btn-secondary">
+                        📦 Report Found Item
+                    </a>
+                    <a href="chat.html" class="btn btn-outline">
+                        💬 FindMate AI
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <main class="container section">
+        <!-- Summary Stats Grid -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon">📄</div>
+                <div class="stat-info">
+                    <h4>My Reports</h4>
+                    <div class="stat-number" id="stat-my-reports">0</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">🎯</div>
+                <div class="stat-info">
+                    <h4>Potential Matches</h4>
+                    <div class="stat-number" id="stat-matches">0</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">🛡️</div>
+                <div class="stat-info">
+                    <h4>Active Claims</h4>
+                    <div class="stat-number" id="stat-claims">0</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">🤝</div>
+                <div class="stat-info">
+                    <h4>Recovered Items</h4>
+                    <div class="stat-number" id="stat-recovered">0</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Personal Reports Table -->
+        <div class="table-card">
+            <div class="table-header">
+                <h3>My Recent Reports</h3>
+                <a href="explore.html" class="btn btn-outline btn-sm">Browse All Reports</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table" id="my-reports-table">
+                    <thead>
+                        <tr>
+                            <th>Type</th>
+                            <th>Item Name</th>
+                            <th>Category</th>
+                            <th>Location</th>
+                            <th>Date</th>
+                            <th>Status</th>
+                            <th>Matches</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="my-reports-body">
+                        <tr>
+                            <td colspan="8" style="text-align: center; color: var(--color-text-muted); padding: 2rem;">
+                                Loading your reports...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2026 Lost &amp; Found Management System. Built for campus communities.</p>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/app.js"></script>
+
+    <script>
+        async function loadDashboardData() {
+            try {
+                const profile = window.Auth ? window.Auth.getProfile() : null;
+                if (profile) {
+                    document.getElementById('user-greeting').textContent = `Welcome, ${profile.full_name}`;
+                    document.getElementById('user-meta').textContent = `${profile.email} • Role: ${profile.role} • ${profile.department || 'Campus Member'}`;
+                }
+
+                // Fetch personal reports from FastAPI
+                const res = await apiFetch('/me/reports');
+                const items = res.items || [];
+
+                document.getElementById('stat-my-reports').textContent = res.total || items.length;
+
+                let recoveredCount = 0;
+                let matchCountTotal = 0;
+
+                const tbody = document.getElementById('my-reports-body');
+                if (items.length === 0) {
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="8" style="text-align: center; color: var(--color-text-muted); padding: 2.5rem;">
+                                You haven't submitted any reports yet.<br>
+                                <a href="report-lost.html" class="btn btn-primary btn-sm" style="margin-top: 0.75rem;">Report a Lost Item</a>
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
+
+                tbody.innerHTML = items.map(item => {
+                    if (item.status === 'RECOVERED') recoveredCount++;
+                    matchCountTotal += (item.match_count || 0);
+
+                    const typeBadge = item.report_type === 'LOST' ? 'badge-lost' : 'badge-found';
+                    const statusBadge = `badge-${item.status.toLowerCase()}`;
+                    const formattedDate = new Date(item.incident_date).toLocaleDateString();
+
+                    return `
+                        <tr>
+                            <td><span class="badge ${typeBadge}">${item.report_type}</span></td>
+                            <td><strong>${item.title}</strong></td>
+                            <td>${item.category}</td>
+                            <td>${item.location_name}</td>
+                            <td>${formattedDate}</td>
+                            <td><span class="badge ${statusBadge}">${item.status}</span></td>
+                            <td><strong>${item.match_count || 0}</strong></td>
+                            <td>
+                                <a href="item-detail.html?id=${item.id}" class="btn btn-outline btn-sm">View</a>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+
+                document.getElementById('stat-recovered').textContent = recoveredCount;
+                document.getElementById('stat-matches').textContent = matchCountTotal;
+            } catch (err) {
+                console.warn('Dashboard load error:', err.message);
+                document.getElementById('my-reports-body').innerHTML = `
+                    <tr>
+                        <td colspan="8" style="text-align: center; color: var(--color-text-muted); padding: 2rem;">
+                            Unable to load reports. Please ensure you are logged in.
+                        </td>
+                    </tr>
+                `;
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // Load once auth is ready
+            if (window.Auth) {
+                window.Auth.onAuthStateChange(() => {
+                    loadDashboardData();
+                });
+            }
+            loadDashboardData();
+        });
+    </script>
+</body>
+</html>
