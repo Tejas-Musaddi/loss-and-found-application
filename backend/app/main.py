@@ -11,6 +11,7 @@ from app.api.reports import router as reports_router
 from app.api.matches import router as matches_router
 from app.api.claims import router as claims_router
 from app.api.recoveries import router as recoveries_router
+from app.api.chat import router as chat_router
 
 settings = get_settings()
 
@@ -42,6 +43,7 @@ app.include_router(reports_router, prefix="/api")
 app.include_router(matches_router, prefix="/api")
 app.include_router(claims_router, prefix="/api")
 app.include_router(recoveries_router, prefix="/api")
+app.include_router(chat_router, prefix="/api")
 
 
 # ── Root redirect ────────────────────────────────────────────────────
