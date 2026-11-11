@@ -46,6 +46,41 @@ def is_service_ready(url: str, timeout: float = 1.0) -> bool:
         return False
 
 
+def check_env_keys():
+    """Verify format of Supabase keys in .env and display helpful hints."""
+    env_file = BACKEND_DIR / ".env" if (BACKEND_DIR / ".env").exists() else ROOT_DIR / ".env"
+    if not env_file.exists():
+        print("  ⚠️  Notice: No .env file found. Copy .env.example to .env to configure credentials.")
+        return
+
+    keys = {}
+    for line in env_file.read_text(encoding="utf-8", errors="ignore").splitlines():
+        line = line.strip()
+        if "=" in line and not line.startswith("#"):
+            k, v = line.split("=", 1)
+            keys[k.strip()] = v.strip().strip("'\"")
+
+    anon_key = keys.get("SUPABASE_ANON_KEY", "")
+    secret_key = keys.get("SUPABASE_SERVICE_ROLE_KEY", "")
+
+    if anon_key.startswith("sb_publishable_") or secret_key.startswith("sb_secret_"):
+        print("\n" + "!" * 64)
+        print("  ⚠️  CRITICAL SUPABASE KEY CONFIGURATION NOTICE")
+        print("!" * 64)
+        print("  Your SUPABASE_ANON_KEY or SERVICE_ROLE_KEY starts with")
+        print("  'sb_publishable_' or 'sb_secret_'.")
+        print("  The official Supabase Python & JavaScript SDKs require the")
+        print("  standard JWT Project API keys (starting with 'eyJ...').\n")
+        print("  👉 How to fix in 30 seconds:")
+        print("  1. Open your Supabase Dashboard: https://supabase.com/dashboard")
+        print("  2. Select your project -> Project Settings (gear icon) -> API")
+        print("  3. Under 'Project API keys':")
+        print("     • Copy the 'anon' (public) key (starts with 'eyJ...')")
+        print("     • Copy the 'service_role' (secret) key (starts with 'eyJ...')")
+        print("  4. Paste them into backend/.env and .env")
+        print("!" * 64 + "\n")
+
+
 def wait_for_services(backend_proc, frontend_proc, max_wait: float = 15.0):
     """Wait until both servers respond to HTTP requests."""
     start_time = time.time()
@@ -80,6 +115,8 @@ def main():
     print(f"  • Backend Dir  : {BACKEND_DIR}")
     print(f"  • Frontend Dir : {FRONTEND_DIR}")
     print("=" * 64)
+
+    check_env_keys()
 
     # 1. Start FastAPI Backend (Uvicorn)
     backend_cmd = [

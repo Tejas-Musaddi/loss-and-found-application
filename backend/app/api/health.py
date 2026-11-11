@@ -39,3 +39,19 @@ async def health_check():
             "supabase": supabase_status,
         },
     )
+
+
+@router.get(
+    "/config/public",
+    summary="Public application configuration",
+    description="Returns public configuration values (Supabase URL and anon key) required by frontend clients.",
+)
+async def get_public_config():
+    """Return public client configuration."""
+    settings = get_settings()
+    return {
+        "supabase_url": settings.supabase_url,
+        "supabase_anon_key": settings.supabase_anon_key,
+        "app_name": settings.app_name,
+    }
+

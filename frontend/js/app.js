@@ -115,8 +115,30 @@ function updateNavbar() {
     }
 }
 
+// ── Auto-sync public config from backend ─────────────────────
+async function syncPublicConfig() {
+    try {
+        const res = await fetch(`${CONFIG.API_BASE}/config/public`);
+        if (res.ok) {
+            const data = await res.json();
+            if (data.supabase_url && !CONFIG.SUPABASE_URL) {
+                CONFIG.SUPABASE_URL = data.supabase_url;
+            }
+            if (data.supabase_anon_key && !CONFIG.SUPABASE_ANON_KEY) {
+                CONFIG.SUPABASE_ANON_KEY = data.supabase_anon_key;
+            }
+            if (window.Auth && typeof window.Auth.init === 'function') {
+                window.Auth.init();
+                updateNavbar();
+            }
+        }
+    } catch (_) {
+        // Backend offline or starting up
+    }
+}
+
 // ── DOM Initialization ──────────────────────────────────────
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
     if (window.Auth) {
         window.Auth.init();
         window.Auth.onAuthStateChange(() => {
@@ -125,4 +147,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     updateNavbar();
+
+    if (!CONFIG.SUPABASE_URL || !CONFIG.SUPABASE_ANON_KEY) {
+        await syncPublicConfig();
+    }
 });

@@ -5,6 +5,16 @@ Application settings loaded from environment variables.
 from pydantic_settings import BaseSettings
 from pydantic import Field
 from functools import lru_cache
+from pathlib import Path
+
+_BACKEND_DIR = Path(__file__).resolve().parent.parent.parent
+_ROOT_DIR = _BACKEND_DIR.parent
+_env_files = [
+    _BACKEND_DIR / ".env",
+    _ROOT_DIR / ".env",
+    Path(".env"),
+]
+_env_file = next((str(p) for p in _env_files if p.exists()), ".env")
 
 
 class Settings(BaseSettings):
@@ -37,7 +47,7 @@ class Settings(BaseSettings):
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
 
     model_config = {
-        "env_file": ".env",
+        "env_file": _env_file,
         "env_file_encoding": "utf-8",
         "case_sensitive": False,
     }
