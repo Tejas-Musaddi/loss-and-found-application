@@ -1,0 +1,43 @@
+"""
+Lost & Found Management System — FastAPI application entry point.
+"""
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from app.core.config import get_settings
+from app.api.health import router as health_router
+
+settings = get_settings()
+
+app = FastAPI(
+    title=settings.app_name,
+    description=(
+        "A community-based Lost & Found platform connecting people who lose "
+        "items with people who find them. Designed for college communities."
+    ),
+    version="0.1.0",
+    docs_url="/docs",
+    redoc_url="/redoc",
+    root_path="",
+)
+
+# CORS — allow the configured frontend origins
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origin_list,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# ── Routers ──────────────────────────────────────────────────────────
+app.include_router(health_router, prefix="/api")
+
+
+# ── Root redirect ────────────────────────────────────────────────────
+@app.get("/", include_in_schema=False)
+async def root():
+    """Redirect root to API docs during development."""
+    from fastapi.responses import RedirectResponse
+
+    return RedirectResponse(url="/docs")
