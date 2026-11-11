@@ -138,13 +138,18 @@ class FindMateOrchestrator:
         self, history: list, new_message: str, current_user: Profile
     ) -> tuple[str, Optional[str], Optional[dict[str, Any]]]:
         """Calls Google Gemini API with tool definitions."""
-        endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={self.settings.gemini_api_key}"
+        endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={self.settings.gemini_api_key}"
 
         # Build contents from message history
         contents = []
         for msg in history[-8:]:  # Last 8 messages for context
             role = "user" if msg.sender_role == "user" else "model"
-            contents.append({"role": role, "parts": [{"text": msg.content}]})
+            if msg.content and msg.content.strip():
+                contents.append({"role": role, "parts": [{"text": msg.content.strip()}]})
+
+        # Ensure the current user message is always present
+        if not contents or contents[-1].get("parts", [{}])[0].get("text") != new_message.strip():
+            contents.append({"role": "user", "parts": [{"text": new_message.strip()}]})
 
         # Gemini tool declaration format
         tools = [{"function_declarations": FINDMATE_TOOL_DECLARATIONS}]
@@ -155,7 +160,7 @@ class FindMateOrchestrator:
             "tools": tools,
         }
 
-        async with httpx.AsyncClient(timeout=20.0) as client:
+        async with httpx.AsyncClient(timeout=12.0) as client:
             resp = await client.post(endpoint, json=payload)
             if resp.status_code != 200:
                 raise RuntimeError(f"Gemini API returned status {resp.status_code}: {resp.text}")
