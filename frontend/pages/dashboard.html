@@ -167,9 +167,16 @@
                             <td>${item.location_name}</td>
                             <td>${formattedDate}</td>
                             <td><span class="badge ${statusBadge}">${item.status}</span></td>
-                            <td><strong>${item.match_count || 0}</strong></td>
                             <td>
-                                <a href="item-detail.html?id=${item.id}" class="btn btn-outline btn-sm">View</a>
+                                <a href="matches.html?report_id=${item.id}" class="badge ${item.match_count > 0 ? 'badge-found' : 'badge-open'}" style="text-decoration: none; font-size: 0.85rem;" title="View Potential Matches">
+                                    🎯 ${item.match_count || 0} match${(item.match_count || 0) === 1 ? '' : 'es'}
+                                </a>
+                            </td>
+                            <td>
+                                <div style="display: flex; gap: 0.35rem;">
+                                    <a href="matches.html?report_id=${item.id}" class="btn btn-primary btn-sm" title="View Matches">🎯 Matches</a>
+                                    <a href="item-detail.html?id=${item.id}" class="btn btn-outline btn-sm">View</a>
+                                </div>
                             </td>
                         </tr>
                     `;

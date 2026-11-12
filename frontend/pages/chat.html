@@ -251,6 +251,31 @@
         let currentSessionId = null;
 
         async function initChat() {
+            if (window.Auth && !window.Auth.isAuthenticated()) {
+                const stream = document.getElementById('chat-messages');
+                stream.innerHTML = `
+                    <div style="text-align: center; padding: 3rem 1.5rem; background: var(--color-surface); border-radius: var(--radius-lg); border: 1px solid var(--color-border); margin: 2rem;">
+                        <div style="font-size: 2.5rem; margin-bottom: 1rem;">🔒</div>
+                        <h3 style="margin-bottom: 0.5rem;">Authentication Required</h3>
+                        <p style="color: var(--color-text-muted); max-width: 420px; margin: 0 auto 1.5rem;">
+                            Please log in or register to chat with FindMate AI. Your conversation and item queries are securely linked to your account.
+                        </p>
+                        <a href="auth.html?mode=login" class="btn btn-primary">Log In to Chat</a>
+                    </div>
+                `;
+                document.getElementById('chat-input').disabled = true;
+                document.getElementById('chat-input').placeholder = "Please log in to chat with FindMate...";
+                document.getElementById('btn-chat-send').disabled = true;
+                document.getElementById('sessions-list').innerHTML = `
+                    <div style="color: var(--color-text-muted); font-size: 0.85rem; padding: 0.5rem;">Log in to view sessions</div>
+                `;
+                return;
+            }
+
+            document.getElementById('chat-input').disabled = false;
+            document.getElementById('chat-input').placeholder = "Type your message to FindMate...";
+            document.getElementById('btn-chat-send').disabled = false;
+
             try {
                 // Fetch user's existing sessions
                 const sessions = await apiFetch('/chat/sessions');
@@ -309,7 +334,20 @@
         }
 
         async function handleSendMessage(text) {
-            if (!text.trim() || !currentSessionId) return;
+            if (!text.trim()) return;
+
+            if (!currentSessionId) {
+                try {
+                    const newSession = await apiFetch('/chat/sessions', {
+                        method: 'POST',
+                        body: JSON.stringify({ title: 'New Conversation' }),
+                    });
+                    currentSessionId = newSession.id;
+                } catch (e) {
+                    showToast('Please log in to chat with FindMate.', 'error');
+                    return;
+                }
+            }
 
             const stream = document.getElementById('chat-messages');
             const input = document.getElementById('chat-input');

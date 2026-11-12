@@ -72,7 +72,7 @@ class ChatRepository:
             self.client.table(self._messages_table)
             .select("*")
             .eq("session_id", str(session_id))
-            .order("created_at", asc=True)
+            .order("created_at", desc=False)
             .execute()
         )
         return [ChatMessage.model_validate(row) for row in (res.data or [])]

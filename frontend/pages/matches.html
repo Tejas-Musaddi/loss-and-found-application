@@ -111,8 +111,19 @@
     </header>
 
     <main class="container section">
-        <div style="margin-bottom: 1.5rem;">
-            <a href="dashboard.html" class="btn btn-outline btn-sm">← Back to Dashboard</a>
+        <!-- Report Selector Bar -->
+        <div id="report-switcher-container" style="background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: 1rem 1.5rem; margin-bottom: 1.5rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
+            <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+                <label for="report-select" style="font-weight: 700; font-size: 0.95rem; color: var(--color-text);">
+                    🎯 Select Report:
+                </label>
+                <select id="report-select" style="padding: 0.5rem 0.85rem; border-radius: var(--radius); border: 1.5px solid var(--color-border); font-size: 0.92rem; min-width: 280px; max-width: 480px; font-family: inherit; background: var(--color-bg); cursor: pointer;">
+                    <option value="">Loading your reports...</option>
+                </select>
+            </div>
+            <div>
+                <a href="dashboard.html" class="btn btn-outline btn-sm">← Back to Dashboard</a>
+            </div>
         </div>
 
         <!-- Target Report Reference Banner -->
@@ -159,19 +170,91 @@
 
     <script>
         let targetReport = null;
+        let myReports = [];
 
-        async function loadMatches() {
+        async function initMatches() {
             const params = new URLSearchParams(window.location.search);
-            const reportId = params.get('report_id');
+            let reportId = params.get('report_id');
 
-            if (!reportId) {
-                document.getElementById('matches-container').innerHTML = `
-                    <div style="text-align: center; padding: 3rem; color: var(--color-danger);">
-                        No report_id provided in URL.
-                    </div>
-                `;
-                return;
+            // 1. Try to load user's reports to populate the switcher
+            try {
+                const res = await apiFetch('/me/reports?page_size=50');
+                myReports = (res && res.items) ? res.items : [];
+                
+                const select = document.getElementById('report-select');
+                if (myReports.length > 0) {
+                    select.innerHTML = myReports.map(r => `
+                        <option value="${r.id}" ${r.id === reportId ? 'selected' : ''}>
+                            [${r.report_type}] ${r.title} (${r.category})
+                        </option>
+                    `).join('');
+
+                    select.onchange = (e) => {
+                        const newId = e.target.value;
+                        if (newId) {
+                            window.history.replaceState(null, '', `?report_id=${newId}`);
+                            loadMatchesFor(newId);
+                        }
+                    };
+
+                    if (!reportId) {
+                        reportId = myReports[0].id;
+                        window.history.replaceState(null, '', `?report_id=${reportId}`);
+                    }
+                } else if (!reportId) {
+                    // Authenticated but no reports filed
+                    document.getElementById('report-switcher-container').style.display = 'none';
+                    document.getElementById('reference-banner').style.display = 'none';
+                    document.getElementById('matches-container').innerHTML = `
+                        <div style="text-align: center; padding: 4rem 1.5rem; background: var(--color-surface); border-radius: var(--radius-lg); border: 1px solid var(--color-border);">
+                            <div style="font-size: 3rem; margin-bottom: 1rem;">📭</div>
+                            <h3 style="margin-bottom: 0.5rem;">No Reports Filed Yet</h3>
+                            <p style="color: var(--color-text-muted); max-width: 480px; margin: 0 auto 1.5rem;">
+                                You haven't submitted any lost or found reports yet. Once you file a report, our automated AI matching engine will compare it against all opposite reports.
+                            </p>
+                            <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
+                                <a href="report-lost.html" class="btn btn-primary">Report Lost Item</a>
+                                <a href="report-found.html" class="btn btn-secondary">Report Found Item</a>
+                            </div>
+                        </div>
+                    `;
+                    document.getElementById('match-stats-text').textContent = 'No reports to analyze.';
+                    return;
+                }
+            } catch (err) {
+                // If not authenticated or error fetching /me/reports
+                if (!reportId) {
+                    document.getElementById('report-switcher-container').style.display = 'none';
+                    document.getElementById('reference-banner').style.display = 'none';
+                    document.getElementById('matches-container').innerHTML = `
+                        <div style="text-align: center; padding: 4rem 1.5rem; background: var(--color-surface); border-radius: var(--radius-lg); border: 1px solid var(--color-border);">
+                            <div style="font-size: 3rem; margin-bottom: 1rem;">🔒</div>
+                            <h3 style="margin-bottom: 0.5rem;">Please Log In</h3>
+                            <p style="color: var(--color-text-muted); max-width: 480px; margin: 0 auto 1.5rem;">
+                                Please sign in to your account to view your filed reports and their potential matches.
+                            </p>
+                            <a href="auth.html?mode=login" class="btn btn-primary">Log In</a>
+                        </div>
+                    `;
+                    document.getElementById('match-stats-text').textContent = 'Authentication required.';
+                    return;
+                }
             }
+
+            if (reportId) {
+                loadMatchesFor(reportId);
+            }
+        }
+
+        async function loadMatchesFor(reportId) {
+            document.getElementById('report-switcher-container').style.display = 'flex';
+            document.getElementById('reference-banner').style.display = 'block';
+            document.getElementById('match-stats-text').textContent = 'Calculating similarity scores...';
+            document.getElementById('matches-container').innerHTML = `
+                <div style="text-align: center; padding: 4rem; color: var(--color-text-muted);">
+                    Running weighted matching algorithm...
+                </div>
+            `;
 
             try {
                 // 1. Fetch Target Report details
@@ -184,12 +267,18 @@
                     <span class="badge ${targetReport.report_type === 'LOST' ? 'badge-lost' : 'badge-found'}">${targetReport.report_type}</span>
                 `;
 
+                // Update select if needed
+                const select = document.getElementById('report-select');
+                if (select && select.value !== reportId) {
+                    select.value = reportId;
+                }
+
                 // 2. Fetch Calculated Potential Matches
                 const data = await apiFetch(`/reports/${reportId}/matches?min_score=15&limit=20`);
                 const matches = data.matches || [];
 
                 document.getElementById('match-stats-text').textContent = 
-                    `Found ${matches.length} candidates from ${data.total_candidates_analyzed} active items.`;
+                    `Found ${matches.length} candidate${matches.length === 1 ? '' : 's'} from ${data.total_candidates_analyzed} active item${data.total_candidates_analyzed === 1 ? '' : 's'}.`;
 
                 const container = document.getElementById('matches-container');
 
@@ -307,10 +396,10 @@
         document.addEventListener('DOMContentLoaded', () => {
             if (window.Auth) {
                 window.Auth.onAuthStateChange(() => {
-                    loadMatches();
+                    initMatches();
                 });
             }
-            loadMatches();
+            initMatches();
         });
     </script>
 </body>

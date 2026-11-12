@@ -97,6 +97,8 @@ function updateNavbar() {
         nav.innerHTML = `
             <a href="${p('index.html')}">Home</a>
             <a href="${p('dashboard.html')}">Dashboard</a>
+            <a href="${p('matches.html')}">Matches</a>
+            <a href="${p('chat.html')}">FindMate AI 🤖</a>
             <a href="${p('report-lost.html')}">Report Lost</a>
             <a href="${p('report-found.html')}">Report Found</a>
             ${adminLink}

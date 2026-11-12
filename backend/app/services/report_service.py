@@ -50,6 +50,16 @@ class ReportService:
         report_dict["match_count"] = 0
 
         created = self.repo.create(report_dict)
+
+        # Automatically calculate initial potential matches
+        try:
+            from app.services.matching_service import MatchingService
+            matcher = MatchingService(report_repo=self.repo)
+            matches_res = matcher.find_potential_matches(created.id, current_user, min_score=15.0)
+            created.match_count = len(matches_res.matches)
+        except Exception:
+            pass
+
         return ReportDetailResponse.model_validate(created)
 
     def get_report(
