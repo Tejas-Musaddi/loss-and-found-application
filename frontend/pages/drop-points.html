@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verified Drop Points Network — Lost &amp; Found</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        .drop-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 1.5rem;
+            margin-top: 1.5rem;
+        }
+        .drop-card {
+            background: var(--surface, #1e293b);
+            border: 1px solid var(--border, #334155);
+            border-radius: 12px;
+            padding: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: transform 0.2s, border-color 0.2s;
+        }
+        .drop-card:hover {
+            transform: translateY(-2px);
+            border-color: #3b82f6;
+        }
+        .drop-badge-verified {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            font-size: 0.75rem;
+            background: rgba(16,185,129,0.15);
+            color: #34d399;
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-weight: 600;
+        }
+        .drop-badge-capacity {
+            font-size: 0.75rem;
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-weight: 600;
+        }
+        .cap-available {
+            background: rgba(59,130,246,0.15);
+            color: #60a5fa;
+        }
+        .cap-full {
+            background: rgba(239,68,68,0.15);
+            color: #f87171;
+        }
+        .privacy-banner {
+            background: rgba(59,130,246,0.08);
+            border: 1px solid rgba(59,130,246,0.25);
+            border-radius: 8px;
+            padding: 0.85rem 1rem;
+            font-size: 0.85rem;
+            color: #93c5fd;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="container">
+            <a href="../index.html" class="logo">
+                <span>🔍</span> Lost &amp; Found
+            </a>
+            <nav class="nav">
+                <!-- Dynamically populated -->
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <div style="margin: 2rem 0 1rem;">
+            <h1 style="font-size: 2rem; margin-bottom: 0.5rem;">📍 Verified Drop Points Network</h1>
+            <p style="color: var(--text-muted, #94a3b8); max-width: 750px;">
+                Find approved physical drop-off and collection locations. Whether you found a lost item or are retrieving an approved claim, our verified network ensures safe, tracked custody.
+            </p>
+        </div>
+
+        <div class="privacy-banner">
+            <span>🛡️</span>
+            <span>
+                <strong>Privacy Guaranteed:</strong> Only verified public drop-off facilities (campuses, libraries, partner stores) are shown. Residential addresses of individual storage members are never publicly disclosed.
+            </span>
+        </div>
+
+        <!-- Controls / Search / GPS -->
+        <div style="display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem; align-items: center;">
+            <input
+                type="text"
+                id="search-input"
+                class="form-control"
+                placeholder="🔍 Search by name, street, or area..."
+                style="max-width: 380px;"
+            >
+            <button id="btn-gps" class="btn btn-secondary" style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                <span>📡</span> Sort by Nearest (GPS)
+            </button>
+            <span id="gps-status" style="font-size: 0.85rem; color: var(--text-muted, #94a3b8);"></span>
+        </div>
+
+        <!-- Drop Points Grid -->
+        <div id="drop-points-container" class="drop-grid">
+            <div style="grid-column: 1 / -1; text-align: center; padding: 3rem; color: var(--text-muted, #94a3b8);">
+                Loading verified drop points...
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2026 Lost &amp; Found Management System. Built for campus and local communities.</p>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/app.js"></script>
+
+    <script>
+        let allDropPoints = [];
+        let userLocation = null;
+
+        // Haversine distance in kilometers
+        function calculateDistance(lat1, lon1, lat2, lon2) {
+            const R = 6371; // Earth radius in km
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a =
+                Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                Math.sin(dLon / 2) * Math.sin(dLon / 2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            return R * c;
+        }
+
+        async function fetchDropPoints() {
+            try {
+                const data = await apiFetch('/storage/drop-points');
+                allDropPoints = data || [];
+                renderDropPoints();
+            } catch (err) {
+                document.getElementById('drop-points-container').innerHTML = `
+                    <div style="grid-column: 1 / -1; text-align: center; padding: 2rem; color: #f87171;">
+                        Failed to load drop points. Please ensure backend is running.
+                    </div>
+                `;
+            }
+        }
+
+        function renderDropPoints() {
+            const container = document.getElementById('drop-points-container');
+            const searchVal = document.getElementById('search-input').value.toLowerCase().trim();
+
+            let filtered = allDropPoints.filter(p => {
+                if (!searchVal) return true;
+                return (
+                    p.name.toLowerCase().includes(searchVal) ||
+                    p.address.toLowerCase().includes(searchVal) ||
+                    (p.instructions && p.instructions.toLowerCase().includes(searchVal))
+                );
+            });
+
+            // Calculate distance if GPS available
+            if (userLocation) {
+                filtered = filtered.map(p => {
+                    let dist = null;
+                    if (p.latitude && p.longitude) {
+                        dist = calculateDistance(userLocation.lat, userLocation.lon, p.latitude, p.longitude);
+                    }
+                    return { ...p, distanceKm: dist };
+                });
+                filtered.sort((a, b) => {
+                    if (a.distanceKm === null) return 1;
+                    if (b.distanceKm === null) return -1;
+                    return a.distanceKm - b.distanceKm;
+                });
+            }
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div style="grid-column: 1 / -1; text-align: center; padding: 3rem; color: var(--text-muted, #94a3b8); background: var(--surface, #1e293b); border-radius: 12px;">
+                        <h3>No drop points found</h3>
+                        <p style="font-size: 0.9rem; margin-top: 0.5rem;">
+                            Try a different search term, or check back soon as new community partners join.
+                        </p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map(loc => {
+                const isFull = loc.current_inventory_count >= loc.max_capacity;
+                const capBadge = isFull
+                    ? `<span class="drop-badge-capacity cap-full">At Capacity</span>`
+                    : `<span class="drop-badge-capacity cap-available">${loc.current_inventory_count}/${loc.max_capacity} items</span>`;
+
+                const distBadge = loc.distanceKm !== undefined && loc.distanceKm !== null
+                    ? `<span style="font-size: 0.8rem; background: rgba(255,255,255,0.08); padding: 2px 6px; border-radius: 4px;">📍 ${loc.distanceKm.toFixed(1)} km away</span>`
+                    : '';
+
+                return `
+                    <div class="drop-card">
+                        <div>
+                            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem;">
+                                <span class="drop-badge-verified">✓ Verified Partner</span>
+                                ${capBadge}
+                            </div>
+                            <h3 style="font-size: 1.15rem; margin: 0.25rem 0 0.5rem; color: #f8fafc;">${loc.name}</h3>
+                            <div style="font-size: 0.85rem; color: #cbd5e1; margin-bottom: 0.75rem; display: flex; align-items: flex-start; gap: 0.4rem;">
+                                <span>📍</span> <span>${loc.address}</span>
+                            </div>
+                            <div style="font-size: 0.8rem; color: var(--text-muted, #94a3b8); margin-bottom: 0.5rem;">
+                                🕒 <strong>Hours:</strong> ${loc.operating_hours || 'Mon-Fri 9:00 AM - 5:00 PM'}
+                            </div>
+                            ${loc.contact_phone ? `
+                                <div style="font-size: 0.8rem; color: var(--text-muted, #94a3b8); margin-bottom: 0.5rem;">
+                                    📞 <strong>Phone:</strong> ${loc.contact_phone}
+                                </div>
+                            ` : ''}
+                            ${loc.instructions ? `
+                                <div style="font-size: 0.8rem; background: rgba(0,0,0,0.2); padding: 0.5rem; border-radius: 6px; color: #94a3b8; margin-top: 0.5rem;">
+                                    ℹ️ ${loc.instructions}
+                                </div>
+                            ` : ''}
+                        </div>
+                        <div style="margin-top: 1.25rem; border-top: 1px solid var(--border, #334155); padding-top: 0.75rem; display: flex; justify-content: space-between; align-items: center;">
+                            ${distBadge}
+                            <a href="report-found.html" class="btn btn-primary btn-sm" style="text-decoration: none;">
+                                Deposit Item Here &rarr;
+                            </a>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchDropPoints();
+
+            document.getElementById('search-input').addEventListener('input', renderDropPoints);
+
+            document.getElementById('btn-gps').addEventListener('click', () => {
+                const statusEl = document.getElementById('gps-status');
+                if (!navigator.geolocation) {
+                    statusEl.textContent = 'Geolocation not supported by browser.';
+                    return;
+                }
+                statusEl.textContent = 'Requesting location...';
+                navigator.geolocation.getCurrentPosition(
+                    (pos) => {
+                        userLocation = {
+                            lat: pos.coords.latitude,
+                            lon: pos.coords.longitude,
+                        };
+                        statusEl.textContent = `Sorted by distance from your location (${pos.coords.latitude.toFixed(2)}, ${pos.coords.longitude.toFixed(2)})`;
+                        renderDropPoints();
+                    },
+                    (err) => {
+                        statusEl.textContent = 'Location permission denied. Showing all locations.';
+                    },
+                    { timeout: 8000 }
+                );
+            });
+        });
+    </script>
+</body>
+</html>

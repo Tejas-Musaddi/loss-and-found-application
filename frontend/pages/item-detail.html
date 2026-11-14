@@ -111,9 +111,10 @@
             <div id="detail-content" style="display: none;">
                 <div class="detail-header">
                     <div>
-                        <div style="display: flex; gap: 0.5rem; margin-bottom: 0.5rem;">
+                        <div style="display: flex; gap: 0.5rem; margin-bottom: 0.5rem; flex-wrap: wrap;">
                             <span class="badge" id="detail-type-badge">TYPE</span>
                             <span class="badge" id="detail-status-badge">STATUS</span>
+                            <span class="badge" id="detail-custody-badge" style="display: none;">CUSTODY</span>
                         </div>
                         <h1 style="font-size: 1.85rem; font-weight: 800;" id="detail-title">
                             Item Title
@@ -225,6 +226,26 @@
                 const statusBadge = document.getElementById('detail-status-badge');
                 statusBadge.textContent = item.status;
                 statusBadge.className = `badge badge-${item.status.toLowerCase()}`;
+
+                const custodyBadge = document.getElementById('detail-custody-badge');
+                if (item.custody_status) {
+                    custodyBadge.style.display = 'inline-block';
+                    custodyBadge.textContent = `Custody: ${item.custody_status.replace(/_/g, ' ')}`;
+                    if (item.custody_status === 'IN_CUSTODY') {
+                        custodyBadge.style.background = 'rgba(16,185,129,0.15)';
+                        custodyBadge.style.color = '#34d399';
+                        custodyBadge.style.border = '1px solid #10b981';
+                    } else if (item.custody_status === 'RELEASED') {
+                        custodyBadge.style.background = 'rgba(59,130,246,0.15)';
+                        custodyBadge.style.color = '#60a5fa';
+                    } else if (item.custody_status === 'DISPUTED') {
+                        custodyBadge.style.background = 'rgba(239,68,68,0.15)';
+                        custodyBadge.style.color = '#f87171';
+                    } else {
+                        custodyBadge.style.background = 'rgba(148,163,184,0.15)';
+                        custodyBadge.style.color = '#94a3b8';
+                    }
+                }
 
                 // Content
                 document.getElementById('detail-title').textContent = item.title;

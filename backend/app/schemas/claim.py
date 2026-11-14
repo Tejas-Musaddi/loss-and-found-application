@@ -43,12 +43,14 @@ class ClaimResponse(BaseModel):
 
 
 class ClaimDetailResponse(ClaimResponse):
-    """Detailed claim view including confidential proof.
+    """Detailed claim view including confidential proof and pickup OTP verification code.
     Visible only to the claimant and reviewing administrators.
     """
 
     proof_description: str
     proof_image_url: Optional[str] = None
+    pickup_otp_code: Optional[str] = None
+    pickup_otp_expires_at: Optional[datetime] = None
 
 
 class ClaimDecisionRequest(BaseModel):

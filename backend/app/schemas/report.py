@@ -7,7 +7,7 @@ from typing import Optional
 from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.models.enums import ItemStatus, ReportType
+from app.models.enums import CustodyStatus, DepositStatus, ItemStatus, ReportType
 
 
 class ReportCreate(BaseModel):
@@ -31,6 +31,14 @@ class ReportCreate(BaseModel):
     community_id: Optional[UUID] = Field(
         None,
         description="Target community UUID (defaults to reporter's assigned community)",
+    )
+    institution_id: Optional[UUID] = Field(
+        None,
+        description="Optional campus/school institution UUID",
+    )
+    storage_location_id: Optional[UUID] = Field(
+        None,
+        description="Optional designated storage location UUID",
     )
 
     model_config = ConfigDict(extra="forbid")
@@ -71,6 +79,10 @@ class ReportResponse(BaseModel):
     incident_date: datetime
     image_url: Optional[str] = None
     status: ItemStatus
+    deposit_status: DepositStatus = DepositStatus.AWAITING_DEPOSIT
+    custody_status: CustodyStatus = CustodyStatus.NOT_IN_CUSTODY
+    institution_id: Optional[UUID] = None
+    storage_location_id: Optional[UUID] = None
     match_count: int
     created_at: datetime
     updated_at: datetime

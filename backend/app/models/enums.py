@@ -10,6 +10,61 @@ class UserRole(str, Enum):
     MEMBER = "MEMBER"
     ADMINISTRATOR = "ADMINISTRATOR"
     SECURITY = "SECURITY"
+    STORAGE_MEMBER = "STORAGE_MEMBER"
+    INSTITUTION_ADMIN = "INSTITUTION_ADMIN"
+    GLOBAL_ADMIN = "GLOBAL_ADMIN"
+
+
+class StorageType(str, Enum):
+    INDIVIDUAL = "INDIVIDUAL"
+    ORGANIZATION = "ORGANIZATION"
+
+
+class OrganizationType(str, Enum):
+    COLLEGE = "COLLEGE"
+    SCHOOL = "SCHOOL"
+    UNIVERSITY = "UNIVERSITY"
+    SHOP = "SHOP"
+    OFFICE = "OFFICE"
+    OTHER = "OTHER"
+
+
+class ApplicationStatus(str, Enum):
+    PENDING = "PENDING"
+    MORE_INFO_REQUESTED = "MORE_INFO_REQUESTED"
+    APPROVED = "APPROVED"
+    REJECTED = "REJECTED"
+    SUSPENDED = "SUSPENDED"
+
+
+class DepositStatus(str, Enum):
+    AWAITING_DEPOSIT = "AWAITING_DEPOSIT"
+    REQUESTED = "REQUESTED"
+    ACCEPTED = "ACCEPTED"
+    REJECTED = "REJECTED"
+    EXPIRED = "EXPIRED"
+
+
+class CustodyStatus(str, Enum):
+    NOT_IN_CUSTODY = "NOT_IN_CUSTODY"
+    IN_CUSTODY = "IN_CUSTODY"
+    TRANSFERRED = "TRANSFERRED"
+    RELEASED = "RELEASED"
+    DISPUTED = "DISPUTED"
+
+
+class TicketPriority(str, Enum):
+    LOW = "LOW"
+    MEDIUM = "MEDIUM"
+    HIGH = "HIGH"
+    URGENT = "URGENT"
+
+
+class SupportTicketStatus(str, Enum):
+    OPEN = "OPEN"
+    IN_PROGRESS = "IN_PROGRESS"
+    RESOLVED = "RESOLVED"
+    CLOSED = "CLOSED"
 
 
 class ReportType(str, Enum):

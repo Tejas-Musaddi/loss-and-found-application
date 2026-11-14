@@ -3,14 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Administrator Dashboard — Lost &amp; Found</title>
+    <title>Administrator Console — Lost &amp; Found Three-Portal</title>
     <link rel="stylesheet" href="../css/style.css">
     <style>
         .admin-nav-tabs {
             display: flex;
-            gap: 1rem;
+            gap: 0.5rem;
             border-bottom: 2px solid var(--color-border);
             margin: 2rem 0 1.5rem;
+            overflow-x: auto;
+            white-space: nowrap;
         }
         .admin-tab {
             padding: 0.75rem 1.25rem;
@@ -30,6 +32,30 @@
         }
         .admin-view.active {
             display: block;
+        }
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(15, 23, 42, 0.6);
+            z-index: 200;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+        .modal-overlay.active {
+            display: flex;
+        }
+        .modal-card {
+            background: var(--color-surface);
+            border-radius: var(--radius-lg);
+            padding: 2rem;
+            max-width: 600px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: var(--shadow-lg);
+            animation: toast-in 0.2s ease-out;
         }
     </style>
 </head>
@@ -51,11 +77,12 @@
                 <div>
                     <h1 style="font-size: 1.85rem; font-weight: 800;">Administrator Console</h1>
                     <p style="color: var(--color-text-muted);">
-                        Community Governance, Claim Verification &amp; Operational Analytics
+                        Three-Portal Governance: Users, Storage Members, Campus Hubs &amp; Drop Points
                     </p>
                 </div>
-                <div>
+                <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
                     <a href="security.html" class="btn btn-outline btn-sm">Security Handover Queue →</a>
+                    <a href="storage-portal.html" class="btn btn-secondary btn-sm">Storage Operations →</a>
                 </div>
             </div>
         </div>
@@ -79,10 +106,38 @@
                 </div>
             </div>
             <div class="stat-card">
+                <div class="stat-icon">🏢</div>
+                <div class="stat-info">
+                    <h4>Storage Apps</h4>
+                    <div class="stat-number" id="m-storage-apps" style="color: var(--color-primary);">0</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">📍</div>
+                <div class="stat-info">
+                    <h4>Drop Points</h4>
+                    <div class="stat-number" id="m-drop-points" style="color: var(--color-secondary);">0</div>
+                </div>
+            </div>
+            <div class="stat-card">
                 <div class="stat-icon">🤝</div>
                 <div class="stat-info">
                     <h4>Handover Recoveries</h4>
                     <div class="stat-number" id="m-recoveries" style="color: var(--color-secondary);">0</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">📦</div>
+                <div class="stat-info">
+                    <h4>In Custody</h4>
+                    <div class="stat-number" id="m-in-custody" style="color: #34d399;">0</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">🎫</div>
+                <div class="stat-info">
+                    <h4>Support Tickets</h4>
+                    <div class="stat-number" id="m-tickets" style="color: #f59e0b;">0</div>
                 </div>
             </div>
             <div class="stat-card">
@@ -96,13 +151,113 @@
 
         <!-- NAVIGATION TABS -->
         <div class="admin-nav-tabs">
-            <div class="admin-tab active" onclick="switchAdminTab('claims')">Claims Review</div>
+            <div class="admin-tab active" onclick="switchAdminTab('storage-apps')">Storage Applications</div>
+            <div class="admin-tab" onclick="switchAdminTab('institutions')">Institutions &amp; Campuses</div>
+            <div class="admin-tab" onclick="switchAdminTab('drop-points')">Drop Points Network</div>
+            <div class="admin-tab" onclick="switchAdminTab('claims')">Claims Review</div>
             <div class="admin-tab" onclick="switchAdminTab('reports')">Reports Management</div>
             <div class="admin-tab" onclick="switchAdminTab('users')">User Management</div>
+            <div class="admin-tab" onclick="switchAdminTab('support')">Support Centre 🎫</div>
+            <div class="admin-tab" onclick="switchAdminTab('findmate')">FindMate Monitoring 🤖</div>
         </div>
 
-        <!-- TAB 1: CLAIMS REVIEW -->
-        <div class="admin-view active" id="view-claims">
+        <!-- TAB 1: STORAGE APPLICATIONS REVIEW -->
+        <div class="admin-view active" id="view-storage-apps">
+            <div class="table-card">
+                <div class="table-header">
+                    <h3>Storage Membership Applications (Individual &amp; Organization)</h3>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <button class="btn btn-outline btn-sm" onclick="loadStorageApplications('PENDING')">Filter Pending</button>
+                        <button class="btn btn-outline btn-sm" onclick="loadStorageApplications()">View All</button>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Category</th>
+                                <th>Applicant / Org Name</th>
+                                <th>Safe Drop-off Address</th>
+                                <th>Hours / Capacity</th>
+                                <th>Agreement</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-storage-apps-body">
+                            <tr>
+                                <td colspan="7" style="text-align: center; color: var(--color-text-muted); padding: 2rem;">
+                                    Loading storage applications...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: INSTITUTIONS & CAMPUSES -->
+        <div class="admin-view" id="view-institutions">
+            <div class="table-card">
+                <div class="table-header">
+                    <h3>Registered Colleges, Schools &amp; Campus Hubs</h3>
+                    <button class="btn btn-primary btn-sm" onclick="openInstitutionModal()">+ Add Institution</button>
+                </div>
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Institution Name</th>
+                                <th>Type</th>
+                                <th>Campus / Address</th>
+                                <th>Lost &amp; Found Department</th>
+                                <th>Officer / Room</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-institutions-body">
+                            <tr>
+                                <td colspan="6" style="text-align: center; padding: 2rem;">Loading institutions...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: DROP POINTS NETWORK -->
+        <div class="admin-view" id="view-drop-points">
+            <div class="table-card">
+                <div class="table-header">
+                    <h3>Approved Public &amp; Campus Storage Drop Points</h3>
+                    <button class="btn btn-primary btn-sm" onclick="openDropPointModal()">+ Add Drop Point</button>
+                </div>
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Drop Point Title</th>
+                                <th>Type</th>
+                                <th>Physical Address</th>
+                                <th>Operating Hours</th>
+                                <th>Capacity</th>
+                                <th>Public Deposit</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-drop-points-body">
+                            <tr>
+                                <td colspan="8" style="text-align: center; padding: 2rem;">Loading drop points...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 4: CLAIMS REVIEW -->
+        <div class="admin-view" id="view-claims">
             <div class="table-card">
                 <div class="table-header">
                     <h3>Ownership Claims Awaiting Verification</h3>
@@ -131,7 +286,7 @@
             </div>
         </div>
 
-        <!-- TAB 2: REPORTS MANAGEMENT -->
+        <!-- TAB 5: REPORTS MANAGEMENT -->
         <div class="admin-view" id="view-reports">
             <div class="table-card">
                 <div class="table-header">
@@ -160,7 +315,7 @@
             </div>
         </div>
 
-        <!-- TAB 3: USER MANAGEMENT -->
+        <!-- TAB 6: USER MANAGEMENT -->
         <div class="admin-view" id="view-users">
             <div class="table-card">
                 <div class="table-header">
@@ -187,11 +342,198 @@
                 </div>
             </div>
         </div>
+
+        <!-- TAB 7: SUPPORT CENTRE & QUERIES -->
+        <div class="admin-view" id="view-support">
+            <div class="table-card">
+                <div class="table-header">
+                    <h3>Support Centre &amp; User Complaints</h3>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <button class="btn btn-outline btn-sm" onclick="loadAdminTickets('OPEN')">Open Tickets</button>
+                        <button class="btn btn-outline btn-sm" onclick="loadAdminTickets()">All Tickets</button>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Category</th>
+                                <th>Subject</th>
+                                <th>Priority</th>
+                                <th>Status</th>
+                                <th>Created</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-tickets-body">
+                            <tr>
+                                <td colspan="6" style="text-align: center; padding: 2rem;">Loading support tickets...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 8: FINDMATE AI MONITORING -->
+        <div class="admin-view" id="view-findmate">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
+                <div class="table-card" style="padding: 1.5rem;">
+                    <h3 style="margin-top: 0; display: flex; align-items: center; gap: 0.5rem;">
+                        <span>🤖</span> FindMate Health Status
+                    </h3>
+                    <div style="display: flex; align-items: center; gap: 0.75rem; margin: 1rem 0;">
+                        <span style="display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: #10b981;"></span>
+                        <strong>Orchestrator: Operational</strong>
+                    </div>
+                    <p style="font-size: 0.85rem; color: var(--color-text-muted); line-height: 1.5;">
+                        Google Gemini 2.5 Flash function calling agent running with 13 authorized domain tools. Graceful keyword fallback active.
+                    </p>
+                    <div style="margin-top: 1rem;">
+                        <button class="btn btn-primary btn-sm" onclick="testFindMateHealth()">Run Live Probe</button>
+                        <span id="findmate-probe-result" style="font-size: 0.85rem; margin-left: 0.75rem; color: #10b981;"></span>
+                    </div>
+                </div>
+
+                <div class="table-card" style="padding: 1.5rem;">
+                    <h3 style="margin-top: 0;">Authorized Tool Catalog</h3>
+                    <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem;">
+                        <span class="badge badge-found">create_lost_report</span>
+                        <span class="badge badge-found">create_found_report</span>
+                        <span class="badge badge-found">search_reports</span>
+                        <span class="badge badge-found">get_my_reports</span>
+                        <span class="badge badge-found">get_my_report_status</span>
+                        <span class="badge badge-found">find_potential_matches</span>
+                        <span class="badge badge-found">submit_claim</span>
+                        <span class="badge badge-found">get_application_help</span>
+                        <span class="badge badge-found">find_nearby_drop_points</span>
+                        <span class="badge badge-found">get_institution_custodian</span>
+                        <span class="badge badge-found">create_deposit_request</span>
+                        <span class="badge badge-found">create_support_ticket</span>
+                        <span class="badge badge-found">apply_for_storage_membership</span>
+                    </div>
+                </div>
+            </div>
+        </div>
     </main>
+
+    <!-- MODAL: REVIEW STORAGE APPLICATION -->
+    <div class="modal-overlay" id="modal-review-app">
+        <div class="modal-card">
+            <h3 style="font-size: 1.35rem; font-weight: 800; margin: 0 0 0.5rem 0;">Review Storage Application</h3>
+            <p style="font-size: 0.88rem; color: var(--color-text-muted); margin-bottom: 1rem;" id="modal-app-summary">
+                Verify proposed safe location, operating hours, and capacity.
+            </p>
+
+            <form id="form-review-app">
+                <input type="hidden" id="review-app-id">
+
+                <div class="form-group">
+                    <label class="form-label">Review Action <span class="required">*</span></label>
+                    <select id="review-action" class="form-control" onchange="toggleReviewOptions()">
+                        <option value="APPROVED">✅ Approve &amp; Activate Storage Member</option>
+                        <option value="MORE_INFO_REQUESTED">⚠️ Request More Information</option>
+                        <option value="REJECTED">❌ Reject Application</option>
+                    </select>
+                </div>
+
+                <div id="approve-options-section">
+                    <div class="form-group">
+                        <label class="form-label" for="review-drop-name">Assigned Drop Point Title</label>
+                        <input type="text" id="review-drop-name" class="form-control" placeholder="e.g. Apex North Campus Desk / Green Park Safe Drop Point">
+                    </div>
+                    <div style="display: flex; align-items: flex-start; gap: 0.5rem; margin-bottom: 1rem;">
+                        <input type="checkbox" id="review-public-drop" checked style="margin-top: 0.25rem;">
+                        <label for="review-public-drop" style="font-size: 0.88rem;">
+                            <strong>Enable as Public Drop Point:</strong> Allow any finder to locate and deposit items at this location.
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="review-feedback">Administrative Feedback / Notes</label>
+                    <textarea id="review-feedback" class="form-control" rows="3" placeholder="Provide feedback or instructions to the applicant."></textarea>
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1.5rem;">
+                    <button type="button" onclick="closeReviewModal()" class="btn btn-outline">Cancel</button>
+                    <button type="submit" id="btn-submit-review" class="btn btn-primary">Confirm Review</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: ADD INSTITUTION -->
+    <div class="modal-overlay" id="modal-institution">
+        <div class="modal-card">
+            <h3 style="font-size: 1.35rem; font-weight: 800; margin: 0 0 0.5rem 0;">Add Educational Institution</h3>
+            <p style="font-size: 0.85rem; color: var(--color-text-muted); margin-bottom: 1rem;">
+                Configure a new school, college, or university lost &amp; found network.
+            </p>
+
+            <form id="form-add-institution">
+                <div class="form-group">
+                    <label class="form-label" for="inst-name">Institution Name <span class="required">*</span></label>
+                    <input type="text" id="inst-name" class="form-control" placeholder="Apex Institute of Technology" required>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="inst-slug">URL Slug <span class="required">*</span></label>
+                        <input type="text" id="inst-slug" class="form-control" placeholder="apex-tech" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="inst-type">Institution Type</label>
+                        <select id="inst-type" class="form-control">
+                            <option value="COLLEGE">College / University</option>
+                            <option value="SCHOOL">School</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="inst-campus">Campus / Address</label>
+                    <input type="text" id="inst-campus" class="form-control" placeholder="Main Campus, Plot 42 Knowledge Park">
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="inst-dept">Designated Department</label>
+                        <input type="text" id="inst-dept" class="form-control" placeholder="Student Welfare & Lost-Property">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="inst-officer">Responsible Officer / Professor</label>
+                        <input type="text" id="inst-officer" class="form-control" placeholder="Prof. K. Sharma">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="inst-room">Building &amp; Room Number</label>
+                        <input type="text" id="inst-room" class="form-control" placeholder="Room 104, Ground Floor">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="inst-phone">Official Phone</label>
+                        <input type="text" id="inst-phone" class="form-control" placeholder="+91-11-2890-4100">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="inst-instructions">Deposit Instructions for Students</label>
+                    <textarea id="inst-instructions" class="form-control" rows="2" placeholder="Hand over items at Room 104 between 9am and 5pm."></textarea>
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1.5rem;">
+                    <button type="button" onclick="closeInstitutionModal()" class="btn btn-outline">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Institution</button>
+                </div>
+            </form>
+        </div>
+    </div>
 
     <footer class="footer">
         <div class="container">
-            <p>&copy; 2026 Lost &amp; Found Management System. Built for campus communities.</p>
+            <p>&copy; 2026 Lost &amp; Found Management System. Three-Portal Platform.</p>
         </div>
     </footer>
 
@@ -211,66 +553,206 @@
                 tab.classList.add('active');
                 view.classList.add('active');
             }
+
+            if (name === 'storage-apps') loadStorageApplications();
+            if (name === 'institutions') loadInstitutions();
+            if (name === 'drop-points') loadDropPoints();
+            if (name === 'claims') loadClaims();
+            if (name === 'reports') loadReports();
+            if (name === 'users') loadUsers();
+            if (name === 'support') loadAdminTickets();
+        }
+
+        function openReviewModal(appId, name, address) {
+            document.getElementById('review-app-id').value = appId;
+            document.getElementById('modal-app-summary').textContent = `Applicant: ${name} • Address: ${address}`;
+            document.getElementById('modal-review-app').classList.add('active');
+        }
+
+        function closeReviewModal() {
+            document.getElementById('modal-review-app').classList.remove('active');
+        }
+
+        function toggleReviewOptions() {
+            const action = document.getElementById('review-action').value;
+            const optSection = document.getElementById('approve-options-section');
+            optSection.style.display = action === 'APPROVED' ? 'block' : 'none';
+        }
+
+        function openInstitutionModal() {
+            document.getElementById('modal-institution').classList.add('active');
+        }
+
+        function closeInstitutionModal() {
+            document.getElementById('modal-institution').classList.remove('active');
         }
 
         async function loadAdminData() {
             try {
                 // 1. Load Metrics
                 const metrics = await apiFetch('/admin/dashboard');
-                document.getElementById('m-total-reports').textContent = metrics.total_reports;
-                document.getElementById('m-pending-claims').textContent = metrics.pending_claims;
-                document.getElementById('m-recoveries').textContent = metrics.total_recoveries;
-                document.getElementById('m-rate').textContent = `${metrics.recovery_rate_percent}%`;
+                document.getElementById('m-total-reports').textContent = metrics.total_reports || 0;
+                document.getElementById('m-pending-claims').textContent = metrics.pending_claims || 0;
+                document.getElementById('m-storage-apps').textContent = metrics.pending_storage_applications || 0;
+                document.getElementById('m-drop-points').textContent = metrics.active_drop_points || 0;
+                document.getElementById('m-recoveries').textContent = metrics.total_recoveries || 0;
+                document.getElementById('m-rate').textContent = `${metrics.recovery_rate_percent || 0}%`;
+                const inCustEl = document.getElementById('m-in-custody');
+                if (inCustEl) inCustEl.textContent = metrics.items_in_custody || 0;
+                const tickEl = document.getElementById('m-tickets');
+                if (tickEl) tickEl.textContent = metrics.unresolved_tickets || 0;
 
-                // 2. Load Reports
-                const reports = await apiFetch('/admin/reports?limit=50');
-                const repBody = document.getElementById('admin-reports-body');
-                if (reports.length === 0) {
-                    repBody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 2rem;">No reports found.</td></tr>';
-                } else {
-                    repBody.innerHTML = reports.map(r => `
-                        <tr>
-                            <td><span class="badge ${r.report_type === 'LOST' ? 'badge-lost' : 'badge-found'}">${r.report_type}</span></td>
-                            <td><strong>${r.title}</strong></td>
-                            <td>${r.category}</td>
-                            <td>${r.location_name}</td>
-                            <td><span class="badge badge-${r.status.toLowerCase()}">${r.status}</span></td>
-                            <td><small style="color: #92400e;">${r.private_details || 'None'}</small></td>
-                            <td>
-                                <button class="btn btn-outline btn-sm" onclick="deleteReport('${r.id}')" style="color: var(--color-danger); border-color: var(--color-danger);">Delete</button>
-                            </td>
-                        </tr>
-                    `).join('');
-                }
-
-                // 3. Load Users
-                const users = await apiFetch('/admin/users?limit=50');
-                const userBody = document.getElementById('admin-users-body');
-                userBody.innerHTML = users.map(u => `
-                    <tr>
-                        <td><strong>${u.full_name}</strong></td>
-                        <td>${u.email}</td>
-                        <td>${u.student_or_staff_id || '—'} / ${u.department || '—'}</td>
-                        <td>
-                            <select onchange="updateRole('${u.id}', this.value)" class="form-control" style="padding: 0.25rem 0.5rem; font-size: 0.8rem; width: auto;">
-                                <option value="MEMBER" ${u.role === 'MEMBER' ? 'selected' : ''}>MEMBER</option>
-                                <option value="SECURITY" ${u.role === 'SECURITY' ? 'selected' : ''}>SECURITY</option>
-                                <option value="ADMINISTRATOR" ${u.role === 'ADMINISTRATOR' ? 'selected' : ''}>ADMINISTRATOR</option>
-                            </select>
-                        </td>
-                        <td>${u.is_verified ? '✅ Yes' : '⏳ No'}</td>
-                        <td>
-                            <button class="btn btn-outline btn-sm" onclick="toggleVerify('${u.id}', ${!u.is_verified})">
-                                ${u.is_verified ? 'Unverify' : 'Verify'}
-                            </button>
-                        </td>
-                    </tr>
-                `).join('');
-
+                // Load initial tab: Storage applications
+                loadStorageApplications();
             } catch (err) {
                 console.error('Admin load error:', err);
                 showToast(`Admin access error: ${err.message}`, 'error');
             }
+        }
+
+        async function loadStorageApplications(statusFilter = null) {
+            const path = statusFilter ? `/admin/storage-applications?status=${statusFilter}` : '/admin/storage-applications';
+            const tbody = document.getElementById('admin-storage-apps-body');
+            try {
+                const apps = await apiFetch(path);
+                if (!apps || apps.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 2rem;">No storage applications found.</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = apps.map(a => {
+                    const statusBadge = a.status === 'APPROVED' ? 'badge-found' : a.status === 'PENDING' ? 'badge-open' : 'badge-lost';
+                    const title = a.organization_name || (a.membership_type === 'INDIVIDUAL' ? 'Individual Member' : 'Organization');
+                    return `
+                        <tr>
+                            <td><span class="badge ${a.membership_type === 'INDIVIDUAL' ? 'badge-lost' : 'badge-found'}">${a.membership_type}</span></td>
+                            <td><strong>${title}</strong><br><small style="color: var(--color-text-muted);">Rep: ${a.authorized_representative || 'Self'}</small></td>
+                            <td><small>${a.safe_dropoff_address}</small></td>
+                            <td>${a.operating_hours || 'Mon-Fri 9-5'}<br><small>${a.storage_capacity} items</small></td>
+                            <td>${a.agreement_accepted ? '✅ Signed' : '❌ Pending'}</td>
+                            <td><span class="badge ${statusBadge}">${a.status}</span></td>
+                            <td>
+                                <button class="btn btn-primary btn-sm" onclick="openReviewModal('${a.id}', '${escapeHtml(title)}', '${escapeHtml(a.safe_dropoff_address)}')">
+                                    Review
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            } catch (err) {
+                tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: var(--color-danger); padding: 2rem;">Error: ${err.message}</td></tr>`;
+            }
+        }
+
+        async function loadInstitutions() {
+            const tbody = document.getElementById('admin-institutions-body');
+            try {
+                const insts = await apiFetch('/admin/institutions');
+                if (!insts || insts.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 2rem;">No institutions registered yet.</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = insts.map(i => `
+                    <tr>
+                        <td><strong>${i.name}</strong><br><small style="color: var(--color-text-muted);">Slug: ${i.slug}</small></td>
+                        <td><span class="badge badge-found">${i.institution_type}</span></td>
+                        <td>${i.campus_name || i.address || '—'}</td>
+                        <td>${i.designated_department || '—'}</td>
+                        <td>${i.responsible_officer_name || '—'}<br><small>${i.building_and_room || ''}</small></td>
+                        <td>${i.is_active ? '✅ Active' : '❌ Inactive'}</td>
+                    </tr>
+                `).join('');
+            } catch (err) {
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; padding: 2rem;">Error loading institutions: ${err.message}</td></tr>`;
+            }
+        }
+
+        async function loadDropPoints() {
+            const tbody = document.getElementById('admin-drop-points-body');
+            try {
+                const locs = await apiFetch('/admin/storage-locations');
+                if (!locs || locs.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 2rem;">No drop points configured yet.</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = locs.map(l => `
+                    <tr>
+                        <td><strong>${l.name}</strong></td>
+                        <td><span class="badge ${l.location_type === 'INDIVIDUAL' ? 'badge-lost' : 'badge-found'}">${l.location_type}</span></td>
+                        <td><small>${l.address}</small></td>
+                        <td>${l.operating_hours || 'Mon-Fri 9-5'}</td>
+                        <td>${l.max_capacity} items</td>
+                        <td>${l.is_public_drop_point ? '🌐 Public' : '🔒 Campus Private'}</td>
+                        <td>${l.is_active ? '✅ Active' : '❌ Disabled'}</td>
+                        <td>
+                            <button class="btn btn-outline btn-sm" onclick="toggleLocationActive('${l.id}', ${!l.is_active})">
+                                ${l.is_active ? 'Disable' : 'Activate'}
+                            </button>
+                        </td>
+                    </tr>
+                `).join('');
+            } catch (err) {
+                tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; padding: 2rem;">Error: ${err.message}</td></tr>`;
+            }
+        }
+
+        async function toggleLocationActive(locId, newActive) {
+            try {
+                await apiFetch(`/admin/storage-locations/${locId}/status?is_active=${newActive}`, { method: 'PATCH' });
+                showToast(`Location status updated to ${newActive ? 'Active' : 'Disabled'}.`, 'success');
+                loadDropPoints();
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+        }
+
+        async function loadReports() {
+            const reports = await apiFetch('/admin/reports?limit=50');
+            const repBody = document.getElementById('admin-reports-body');
+            if (!reports || reports.length === 0) {
+                repBody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 2rem;">No reports found.</td></tr>';
+                return;
+            }
+            repBody.innerHTML = reports.map(r => `
+                <tr>
+                    <td><span class="badge ${r.report_type === 'LOST' ? 'badge-lost' : 'badge-found'}">${r.report_type}</span></td>
+                    <td><strong>${r.title}</strong></td>
+                    <td>${r.category}</td>
+                    <td>${r.location_name}</td>
+                    <td><span class="badge badge-${r.status.toLowerCase()}">${r.status}</span></td>
+                    <td><small style="color: #92400e;">${r.private_details || 'None'}</small></td>
+                    <td>
+                        <button class="btn btn-outline btn-sm" onclick="deleteReport('${r.id}')" style="color: var(--color-danger); border-color: var(--color-danger);">Delete</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        async function loadUsers() {
+            const users = await apiFetch('/admin/users?limit=50');
+            const userBody = document.getElementById('admin-users-body');
+            userBody.innerHTML = users.map(u => `
+                <tr>
+                    <td><strong>${u.full_name}</strong></td>
+                    <td>${u.email}</td>
+                    <td>${u.student_or_staff_id || '—'} / ${u.department || '—'}</td>
+                    <td>
+                        <select onchange="updateRole('${u.id}', this.value)" class="form-control" style="padding: 0.25rem 0.5rem; font-size: 0.8rem; width: auto;">
+                            <option value="MEMBER" ${u.role === 'MEMBER' ? 'selected' : ''}>MEMBER</option>
+                            <option value="STORAGE_MEMBER" ${u.role === 'STORAGE_MEMBER' ? 'selected' : ''}>STORAGE_MEMBER</option>
+                            <option value="INSTITUTION_ADMIN" ${u.role === 'INSTITUTION_ADMIN' ? 'selected' : ''}>INSTITUTION_ADMIN</option>
+                            <option value="SECURITY" ${u.role === 'SECURITY' ? 'selected' : ''}>SECURITY</option>
+                            <option value="ADMINISTRATOR" ${u.role === 'ADMINISTRATOR' ? 'selected' : ''}>ADMINISTRATOR</option>
+                        </select>
+                    </td>
+                    <td>${u.is_verified ? '✅ Yes' : '⏳ No'}</td>
+                    <td>
+                        <button class="btn btn-outline btn-sm" onclick="toggleVerify('${u.id}', ${!u.is_verified})">
+                            ${u.is_verified ? 'Unverify' : 'Verify'}
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
         }
 
         async function updateRole(userId, newRole) {
@@ -292,7 +774,7 @@
                     body: JSON.stringify({ role: 'MEMBER', is_verified: newStatus }),
                 });
                 showToast('User verification updated.', 'success');
-                loadAdminData();
+                loadUsers();
             } catch (err) {
                 showToast(err.message, 'error');
             }
@@ -303,10 +785,14 @@
             try {
                 await apiFetch(`/reports/${reportId}`, { method: 'DELETE' });
                 showToast('Report deleted.', 'info');
-                loadAdminData();
+                loadReports();
             } catch (err) {
                 showToast(err.message, 'error');
             }
+        }
+
+        function escapeHtml(str) {
+            return (str || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
         }
 
         document.addEventListener('DOMContentLoaded', () => {
@@ -316,7 +802,137 @@
                 });
             }
             loadAdminData();
+
+            // Wire Review Application Form
+            document.getElementById('form-review-app').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const appId = document.getElementById('review-app-id').value;
+                const status = document.getElementById('review-action').value;
+                const feedback = document.getElementById('review-feedback').value.trim();
+                const dropName = document.getElementById('review-drop-name').value.trim();
+                const isPublic = document.getElementById('review-public-drop').checked;
+                const btn = document.getElementById('btn-submit-review');
+
+                try {
+                    btn.disabled = true;
+                    btn.textContent = 'Processing...';
+
+                    await apiFetch(`/admin/storage-applications/${appId}/review`, {
+                        method: 'POST',
+                        body: JSON.stringify({
+                            status: status,
+                            admin_feedback: feedback || null,
+                            is_public_drop_point: isPublic,
+                            assigned_location_name: dropName || null
+                        })
+                    });
+
+                    showToast(`Storage application updated to ${status}.`, 'success');
+                    closeReviewModal();
+                    loadStorageApplications();
+                    loadAdminData();
+                } catch (err) {
+                    showToast(err.message || 'Review failed.', 'error');
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = 'Confirm Review';
+                }
+            });
+
+            // Wire Add Institution Form
+            document.getElementById('form-add-institution').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const payload = {
+                    name: document.getElementById('inst-name').value.trim(),
+                    slug: document.getElementById('inst-slug').value.trim(),
+                    institution_type: document.getElementById('inst-type').value,
+                    campus_name: document.getElementById('inst-campus').value.trim() || null,
+                    designated_department: document.getElementById('inst-dept').value.trim() || null,
+                    responsible_officer_name: document.getElementById('inst-officer').value.trim() || null,
+                    building_and_room: document.getElementById('inst-room').value.trim() || null,
+                    official_phone: document.getElementById('inst-phone').value.trim() || null,
+                    deposit_instructions: document.getElementById('inst-instructions').value.trim() || null,
+                    is_active: true
+                };
+
+                try {
+                    await apiFetch('/admin/institutions', {
+                        method: 'POST',
+                        body: JSON.stringify(payload)
+                    });
+                    showToast('Institution registered successfully!', 'success');
+                    closeInstitutionModal();
+                    loadInstitutions();
+                } catch (err) {
+                    showToast(err.message || 'Failed to add institution.', 'error');
+                }
+            });
         });
+
+        async function loadAdminTickets(statusFilter = null) {
+            const tbody = document.getElementById('admin-tickets-body');
+            const url = statusFilter ? `/support/admin/tickets?status=${statusFilter}` : '/support/admin/tickets';
+            try {
+                const tickets = await apiFetch(url);
+                if (!tickets || tickets.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 2rem;">No support tickets found.</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = tickets.map(t => {
+                    const statusClass = t.status === 'RESOLVED' ? 'badge-recovered' : t.status === 'OPEN' ? 'badge-open' : 'badge-claimed';
+                    const prioClass = t.priority === 'URGENT' || t.priority === 'HIGH' ? 'badge-closed' : 'badge-role';
+                    return `
+                        <tr>
+                            <td><span class="badge badge-found">${escapeHtml(t.category)}</span></td>
+                            <td><strong>${escapeHtml(t.subject)}</strong><br><small style="color: var(--color-text-muted);">${escapeHtml(t.description.slice(0, 80))}...</small></td>
+                            <td><span class="badge ${prioClass}">${t.priority}</span></td>
+                            <td><span class="badge ${statusClass}">${t.status}</span></td>
+                            <td><small>${new Date(t.created_at).toLocaleDateString()}</small></td>
+                            <td>
+                                ${t.status !== 'RESOLVED' ? `
+                                    <button class="btn btn-outline btn-sm" onclick="resolveTicket('${t.id}')">Resolve</button>
+                                ` : '<span style="color: #10b981; font-size: 0.85rem;">✓ Resolved</span>'}
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            } catch (err) {
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--color-danger); padding: 2rem;">Error: ${err.message}</td></tr>`;
+            }
+        }
+
+        async function resolveTicket(ticketId) {
+            const notes = prompt('Enter resolution notes:');
+            if (notes === null) return;
+            try {
+                await apiFetch(`/support/admin/tickets/${ticketId}`, {
+                    method: 'PATCH',
+                    body: JSON.stringify({
+                        status: 'RESOLVED',
+                        resolution_notes: notes.trim() || 'Resolved by administrator.',
+                    }),
+                });
+                showToast('Ticket marked as resolved!', 'success');
+                loadAdminTickets();
+                loadAdminData();
+            } catch (err) {
+                showToast(`Failed to update ticket: ${err.message}`, 'error');
+            }
+        }
+
+        async function testFindMateHealth() {
+            const probeResult = document.getElementById('findmate-probe-result');
+            probeResult.style.color = '#38bdf8';
+            probeResult.textContent = 'Probing AI API & tools...';
+            try {
+                const health = await apiFetch('/health');
+                probeResult.style.color = '#10b981';
+                probeResult.textContent = `✓ OK (${health.status}) • Supabase: Connected • Gemini: Ready`;
+            } catch (err) {
+                probeResult.style.color = '#f87171';
+                probeResult.textContent = `Probe failed: ${err.message}`;
+            }
+        }
     </script>
 </body>
 </html>

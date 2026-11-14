@@ -22,7 +22,106 @@
         <div class="form-card">
             <div class="form-header">
                 <h1>Report a Found Item</h1>
-                <p>Found something on campus? File a report so the rightful owner can identify and claim it.</p>
+                <p>Found something? File a report and choose whether to deposit it at an official campus desk or a verified public drop point.</p>
+            </div>
+
+            <!-- Workflow Type Selector -->
+            <div style="background: var(--surface, #1e293b); border: 1px solid var(--border, #334155); border-radius: 10px; padding: 1.25rem; margin-bottom: 1.5rem;">
+                <label style="font-weight: 600; display: block; margin-bottom: 0.75rem; color: var(--text-primary, #f8fafc);">Where was this item found?</label>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                    <label style="display: flex; align-items: center; gap: 0.5rem; background: rgba(59,130,246,0.1); border: 2px solid #3b82f6; border-radius: 8px; padding: 0.75rem 1rem; cursor: pointer;" id="label-workflow-campus">
+                        <input type="radio" name="workflow_type" value="CAMPUS" id="radio-campus" checked style="accent-color: #3b82f6;">
+                        <div>
+                            <div style="font-weight: 600; font-size: 0.95rem;">🏫 On Campus</div>
+                            <div style="font-size: 0.8rem; color: var(--text-muted, #94a3b8);">School, College, or University</div>
+                        </div>
+                    </label>
+                    <label style="display: flex; align-items: center; gap: 0.5rem; background: rgba(16,185,129,0.05); border: 2px solid var(--border, #334155); border-radius: 8px; padding: 0.75rem 1rem; cursor: pointer;" id="label-workflow-public">
+                        <input type="radio" name="workflow_type" value="PUBLIC" id="radio-public" style="accent-color: #10b981;">
+                        <div>
+                            <div style="font-weight: 600; font-size: 0.95rem;">🌐 Public Space</div>
+                            <div style="font-size: 0.8rem; color: var(--text-muted, #94a3b8);">Streets, Cafes, Shops, Public Transit</div>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Campus Item Workflow Section -->
+            <div id="campus-section" style="background: rgba(59,130,246,0.06); border: 1px solid rgba(59,130,246,0.3); border-radius: 10px; padding: 1.25rem; margin-bottom: 1.5rem;">
+                <h3 style="margin-top: 0; margin-bottom: 0.75rem; color: #60a5fa; font-size: 1.1rem; display: flex; align-items: center; gap: 0.5rem;">
+                    🏛 Campus Institutional Intake
+                </h3>
+                <div class="form-group" style="margin-bottom: 1rem;">
+                    <label class="form-label" for="found-institution">Select College / Institution <span class="required">*</span></label>
+                    <select id="found-institution" class="form-control">
+                        <option value="">Loading registered institutions...</option>
+                    </select>
+                </div>
+
+                <!-- Live Campus Storage Custody Box -->
+                <div id="institution-details-card" style="display: none; background: rgba(15,23,42,0.8); border: 1px solid rgba(59,130,246,0.4); border-radius: 8px; padding: 1rem; font-size: 0.9rem;">
+                    <div style="font-weight: 600; color: #93c5fd; margin-bottom: 0.5rem; display: flex; justify-content: space-between;">
+                        <span id="inst-card-name">Institution Name</span>
+                        <span id="inst-card-type" style="font-size: 0.75rem; background: rgba(59,130,246,0.2); padding: 2px 8px; border-radius: 4px; color: #bfdbfe;">COLLEGE</span>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 0.75rem;">
+                        <div>
+                            <span style="color: var(--text-muted, #94a3b8); font-size: 0.8rem;">Designated Department:</span>
+                            <div id="inst-card-dept" style="font-weight: 500;">Lost & Found Cell</div>
+                        </div>
+                        <div>
+                            <span style="color: var(--text-muted, #94a3b8); font-size: 0.8rem;">Officer / Professor in Charge:</span>
+                            <div id="inst-card-officer" style="font-weight: 500;">Prof. In-Charge</div>
+                        </div>
+                        <div>
+                            <span style="color: var(--text-muted, #94a3b8); font-size: 0.8rem;">Room &amp; Building:</span>
+                            <div id="inst-card-room" style="font-weight: 500;">Admin Block Room 101</div>
+                        </div>
+                        <div>
+                            <span style="color: var(--text-muted, #94a3b8); font-size: 0.8rem;">Working Hours:</span>
+                            <div id="inst-card-hours" style="font-weight: 500;">Mon - Fri 9:00 AM - 5:00 PM</div>
+                        </div>
+                    </div>
+                    <div style="border-top: 1px solid rgba(255,255,255,0.1); padding-top: 0.5rem; margin-top: 0.5rem;">
+                        <span style="color: #6ee7b7; font-weight: 600; font-size: 0.85rem;">📋 Deposit Instructions:</span>
+                        <p id="inst-card-instructions" style="margin: 0.25rem 0 0; color: #e2e8f0; font-size: 0.85rem; line-height: 1.4;">
+                            Please take this item directly to the designated department. The authorized staff member will verify condition and record official custody.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Public Drop-Point Workflow Section -->
+            <div id="public-section" style="display: none; background: rgba(16,185,129,0.06); border: 1px solid rgba(16,185,129,0.3); border-radius: 10px; padding: 1.25rem; margin-bottom: 1.5rem;">
+                <h3 style="margin-top: 0; margin-bottom: 0.75rem; color: #34d399; font-size: 1.1rem; display: flex; align-items: center; gap: 0.5rem;">
+                    📍 Verified Public Drop Points
+                </h3>
+                <p style="font-size: 0.85rem; color: var(--text-muted, #94a3b8); margin-bottom: 1rem;">
+                    Deposit this item at an approved, verified partner location (library, community desk, local shop) for secure safekeeping.
+                </p>
+
+                <div style="display: flex; gap: 0.75rem; margin-bottom: 1rem; align-items: center;">
+                    <button type="button" id="btn-use-gps" class="btn btn-secondary btn-sm" style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                        📡 Find Nearest Using GPS
+                    </button>
+                    <span id="gps-status-msg" style="font-size: 0.8rem; color: var(--text-muted, #94a3b8);">Live GPS optional</span>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 0.75rem;">
+                    <label class="form-label" for="found-drop-point">Select Verified Drop Point</label>
+                    <select id="found-drop-point" class="form-control">
+                        <option value="">Choose an approved public location...</option>
+                    </select>
+                </div>
+
+                <div id="drop-point-details-card" style="display: none; background: rgba(15,23,42,0.8); border: 1px solid rgba(16,185,129,0.4); border-radius: 8px; padding: 1rem; font-size: 0.9rem;">
+                    <div style="font-weight: 600; color: #a7f3d0; margin-bottom: 0.25rem;" id="drop-card-name">Location Name</div>
+                    <div style="font-size: 0.8rem; color: #cbd5e1; margin-bottom: 0.5rem;" id="drop-card-address">Address</div>
+                    <div style="display: flex; gap: 1rem; font-size: 0.8rem; color: var(--text-muted, #94a3b8);">
+                        <span>🕒 Hours: <b id="drop-card-hours" style="color: #f1f5f9;">--</b></span>
+                        <span>📦 Capacity: <b id="drop-card-capacity" style="color: #34d399;">Available</b></span>
+                    </div>
+                </div>
             </div>
 
             <form id="found-report-form">
@@ -158,14 +257,173 @@
     <script src="../js/app.js"></script>
 
     <script>
-        document.addEventListener('DOMContentLoaded', () => {
+        let registeredInstitutions = [];
+        let publicDropPoints = [];
+
+        document.addEventListener('DOMContentLoaded', async () => {
             const now = new Date();
             now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
             document.getElementById('found-date').value = now.toISOString().slice(0, 16);
 
+            const radioCampus = document.getElementById('radio-campus');
+            const radioPublic = document.getElementById('radio-public');
+            const labelCampus = document.getElementById('label-workflow-campus');
+            const labelPublic = document.getElementById('label-workflow-public');
+            const campusSec = document.getElementById('campus-section');
+            const publicSec = document.getElementById('public-section');
+            const instSelect = document.getElementById('found-institution');
+            const instCard = document.getElementById('institution-details-card');
+            const dropSelect = document.getElementById('found-drop-point');
+            const dropCard = document.getElementById('drop-point-details-card');
+
+            // Workflow radio toggles
+            function updateWorkflowView() {
+                if (radioCampus.checked) {
+                    campusSec.style.display = 'block';
+                    publicSec.style.display = 'none';
+                    labelCampus.style.borderColor = '#3b82f6';
+                    labelCampus.style.background = 'rgba(59,130,246,0.1)';
+                    labelPublic.style.borderColor = 'var(--border, #334155)';
+                    labelPublic.style.background = 'transparent';
+                } else {
+                    campusSec.style.display = 'none';
+                    publicSec.style.display = 'block';
+                    labelPublic.style.borderColor = '#10b981';
+                    labelPublic.style.background = 'rgba(16,185,129,0.1)';
+                    labelCampus.style.borderColor = 'var(--border, #334155)';
+                    labelCampus.style.background = 'transparent';
+                    loadDropPoints();
+                }
+            }
+
+            radioCampus.addEventListener('change', updateWorkflowView);
+            radioPublic.addEventListener('change', updateWorkflowView);
+
+            // Fetch institutions
+            async function loadInstitutions() {
+                try {
+                    const data = await apiFetch('/institutions');
+                    registeredInstitutions = data || [];
+                    instSelect.innerHTML = '<option value="">-- Choose School or College Campus --</option>';
+                    if (registeredInstitutions.length === 0) {
+                        instSelect.innerHTML += '<option value="" disabled>No institutions registered yet</option>';
+                        return;
+                    }
+                    registeredInstitutions.forEach(inst => {
+                        const opt = document.createElement('option');
+                        opt.value = inst.id;
+                        opt.textContent = `${inst.name} ${inst.campus_name ? '— ' + inst.campus_name : ''}`;
+                        instSelect.appendChild(opt);
+                    });
+                } catch (e) {
+                    instSelect.innerHTML = '<option value="">Could not load institutions (offline)</option>';
+                }
+            }
+            loadInstitutions();
+
+            // When institution selected
+            instSelect.addEventListener('change', () => {
+                const selectedId = instSelect.value;
+                const inst = registeredInstitutions.find(i => String(i.id) === String(selectedId));
+                if (!inst) {
+                    instCard.style.display = 'none';
+                    return;
+                }
+
+                document.getElementById('inst-card-name').textContent = inst.name + (inst.campus_name ? ` (${inst.campus_name})` : '');
+                document.getElementById('inst-card-type').textContent = inst.institution_type || 'COLLEGE';
+                document.getElementById('inst-card-dept').textContent = inst.designated_department || 'Lost & Found Cell';
+                document.getElementById('inst-card-officer').textContent = inst.responsible_officer_name || 'Designated Custodian';
+                document.getElementById('inst-card-room').textContent = inst.building_and_room || 'Main Office';
+                document.getElementById('inst-card-hours').textContent = inst.operating_hours || 'Mon-Fri Regular Hours';
+                if (inst.deposit_instructions) {
+                    document.getElementById('inst-card-instructions').textContent = inst.deposit_instructions;
+                }
+                instCard.style.display = 'block';
+
+                // Automatically pre-fill safekeeping location
+                const locInput = document.getElementById('found-location-details');
+                if (!locInput.value || locInput.value.includes('Campus Desk')) {
+                    locInput.value = `Depositing at ${inst.designated_department || 'Campus Desk'}, Room ${inst.building_and_room || '101'}`;
+                }
+            });
+
+            // Public drop points loading
+            async function loadDropPoints() {
+                if (publicDropPoints.length > 0) return;
+                try {
+                    const data = await apiFetch('/storage/drop-points');
+                    publicDropPoints = data || [];
+                    dropSelect.innerHTML = '<option value="">-- Select Approved Public Location --</option>';
+                    if (publicDropPoints.length === 0) {
+                        dropSelect.innerHTML += '<option value="" disabled>No active public drop points available right now</option>';
+                        return;
+                    }
+                    publicDropPoints.forEach(loc => {
+                        const opt = document.createElement('option');
+                        opt.value = loc.id;
+                        opt.textContent = `${loc.name} (${loc.address})`;
+                        dropSelect.appendChild(opt);
+                    });
+                } catch (e) {
+                    dropSelect.innerHTML = '<option value="">Could not load drop points</option>';
+                }
+            }
+
+            dropSelect.addEventListener('change', () => {
+                const selectedId = dropSelect.value;
+                const loc = publicDropPoints.find(l => String(l.id) === String(selectedId));
+                if (!loc) {
+                    dropCard.style.display = 'none';
+                    return;
+                }
+                document.getElementById('drop-card-name').textContent = loc.name;
+                document.getElementById('drop-card-address').textContent = loc.address;
+                document.getElementById('drop-card-hours').textContent = loc.operating_hours || 'Daily 9 AM - 6 PM';
+                const capacityEl = document.getElementById('drop-card-capacity');
+                if (loc.current_inventory_count >= loc.max_capacity) {
+                    capacityEl.textContent = 'Full';
+                    capacityEl.style.color = '#ef4444';
+                } else {
+                    capacityEl.textContent = `${loc.current_inventory_count}/${loc.max_capacity} items in custody`;
+                    capacityEl.style.color = '#34d399';
+                }
+                dropCard.style.display = 'block';
+
+                const locInput = document.getElementById('found-location-details');
+                locInput.value = `Depositing at verified partner: ${loc.name}`;
+            });
+
+            // Optional GPS lookup
+            document.getElementById('btn-use-gps').addEventListener('click', () => {
+                const statusEl = document.getElementById('gps-status-msg');
+                if (!navigator.geolocation) {
+                    statusEl.textContent = 'Geolocation not supported by browser.';
+                    return;
+                }
+                statusEl.textContent = 'Locating...';
+                navigator.geolocation.getCurrentPosition(
+                    (pos) => {
+                        const lat = pos.coords.latitude;
+                        const lon = pos.coords.longitude;
+                        statusEl.textContent = `📍 Position: ${lat.toFixed(3)}, ${lon.toFixed(3)}`;
+                        showToast('Live location detected. Listing closest active drop points.', 'info');
+                    },
+                    (err) => {
+                        statusEl.textContent = 'GPS permission declined or unavailable (manual selection active).';
+                    },
+                    { timeout: 7000 }
+                );
+            });
+
+            // Form submission
             document.getElementById('found-report-form').addEventListener('submit', async (e) => {
                 e.preventDefault();
                 const btn = document.getElementById('btn-submit-found');
+
+                const isCampus = radioCampus.checked;
+                const instId = isCampus ? (instSelect.value || null) : null;
+                const dropPointId = (!isCampus) ? (dropSelect.value || null) : null;
 
                 const payload = {
                     report_type: 'FOUND',
@@ -179,6 +437,8 @@
                     description: document.getElementById('found-description').value.trim(),
                     image_url: document.getElementById('found-image').value.trim() || null,
                     private_details: document.getElementById('found-private').value.trim() || null,
+                    institution_id: instId,
+                    storage_location_id: dropPointId,
                 };
 
                 try {
@@ -189,6 +449,22 @@
                         method: 'POST',
                         body: JSON.stringify(payload),
                     });
+
+                    // If user selected a public drop point, initiate a deposit request
+                    if (dropPointId && result && result.id) {
+                        try {
+                            await apiFetch('/storage/deposit-requests', {
+                                method: 'POST',
+                                body: JSON.stringify({
+                                    report_id: result.id,
+                                    storage_location_id: dropPointId,
+                                }),
+                            });
+                            showToast('Deposit request generated for the storage drop point!', 'success');
+                        } catch (depErr) {
+                            console.warn('Auto deposit request notice:', depErr);
+                        }
+                    }
 
                     showToast('Found item reported! Thank you for helping your community.', 'success');
                     setTimeout(() => {

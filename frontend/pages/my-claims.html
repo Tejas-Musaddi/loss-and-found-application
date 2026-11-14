@@ -174,6 +174,29 @@
                         ? `<div class="admin-note-box"><strong>Staff Review Notes:</strong> ${c.review_notes}</div>`
                         : '';
 
+                    const otpBlock = (c.status === 'APPROVED' && c.pickup_otp_code)
+                        ? `
+                            <div style="background: rgba(16,185,129,0.1); border: 2px solid #10b981; border-radius: 10px; padding: 1.25rem; margin-top: 1rem;">
+                                <div style="font-weight: 700; color: #10b981; font-size: 1.05rem; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
+                                    🎉 Claim Approved — Ready for Pickup!
+                                </div>
+                                <p style="font-size: 0.88rem; color: #cbd5e1; margin-bottom: 0.75rem;">
+                                    Your ownership has been verified by administration. Present this secure 6-digit verification code to the storage custodian during physical collection:
+                                </p>
+                                <div style="display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
+                                    <div style="background: #0f172a; border: 1px dashed #34d399; border-radius: 8px; padding: 0.5rem 1.25rem; font-family: monospace; font-size: 1.6rem; letter-spacing: 4px; font-weight: 800; color: #34d399;">
+                                        ${c.pickup_otp_code}
+                                    </div>
+                                    <span style="font-size: 0.8rem; color: #94a3b8;">
+                                        Valid until: ${c.pickup_otp_expires_at ? new Date(c.pickup_otp_expires_at).toLocaleDateString() : '7 days'}
+                                    </span>
+                                </div>
+                                <p style="font-size: 0.8rem; color: #94a3b8; margin: 0.75rem 0 0;">
+                                    ⚠️ The custodian will enter this verification code into their Storage Portal before handing the item to you.
+                                </p>
+                            </div>
+                        ` : '';
+
                     return `
                         <div class="claim-card">
                             <div class="claim-top">
@@ -192,6 +215,7 @@
                                 <strong>Reason:</strong> ${c.claim_reason}
                             </div>
                             ${notesBlock}
+                            ${otpBlock}
                         </div>
                     `;
                 }).join('');

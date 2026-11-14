@@ -77,7 +77,13 @@ class ReportService:
         can_view_private = False
         if current_user:
             is_owner = str(current_user.id) == str(report.reporter_id)
-            is_staff = current_user.role in (UserRole.ADMINISTRATOR, UserRole.SECURITY)
+            is_staff = current_user.role in (
+                UserRole.ADMINISTRATOR,
+                UserRole.SECURITY,
+                UserRole.GLOBAL_ADMIN,
+                UserRole.INSTITUTION_ADMIN,
+                UserRole.STORAGE_MEMBER,
+            )
             can_view_private = is_owner or is_staff
 
         if can_view_private:

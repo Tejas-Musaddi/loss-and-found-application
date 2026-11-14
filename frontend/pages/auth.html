@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sign In &amp; Register — Lost &amp; Found</title>
+    <title>Sign In &amp; Register — Lost &amp; Found Three-Portal</title>
     <link rel="stylesheet" href="../css/style.css">
     <style>
         .auth-tabs {
@@ -32,6 +32,78 @@
         .auth-panel.active {
             display: block;
         }
+        .user-type-selector {
+            display: flex;
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
+        }
+        .type-pill-btn {
+            flex: 1;
+            padding: 0.75rem 1rem;
+            border: 2px solid var(--color-border);
+            border-radius: var(--radius);
+            background: var(--color-surface);
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+            color: var(--color-text);
+        }
+        .type-pill-btn.active {
+            border-color: var(--color-primary);
+            background: var(--color-primary-light);
+            color: var(--color-primary);
+        }
+        .storage-sub-type {
+            display: flex;
+            gap: 0.5rem;
+            margin: 1rem 0;
+            background: var(--color-bg);
+            padding: 0.35rem;
+            border-radius: var(--radius);
+            border: 1px solid var(--color-border);
+        }
+        .storage-sub-btn {
+            flex: 1;
+            padding: 0.45rem;
+            font-size: 0.88rem;
+            font-weight: 600;
+            border: none;
+            border-radius: var(--radius-sm);
+            background: transparent;
+            cursor: pointer;
+            color: var(--color-text-muted);
+        }
+        .storage-sub-btn.active {
+            background: var(--color-surface);
+            color: var(--color-primary);
+            box-shadow: var(--shadow-sm);
+        }
+        .agreement-box {
+            background: var(--color-bg);
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius);
+            padding: 0.85rem;
+            font-size: 0.82rem;
+            max-height: 120px;
+            overflow-y: auto;
+            color: #475569;
+            line-height: 1.5;
+            margin: 0.75rem 0;
+        }
+        .privacy-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            font-size: 0.78rem;
+            padding: 0.35rem 0.65rem;
+            background: #f0fdf4;
+            color: #166534;
+            border: 1px solid #bbf7d0;
+            border-radius: var(--radius-sm);
+            margin-top: 0.35rem;
+        }
     </style>
 </head>
 <body>
@@ -46,7 +118,7 @@
         </div>
     </header>
 
-    <main class="container">
+    <main class="container" style="max-width: 680px; padding: 2rem 1.5rem;">
         <div class="form-card">
             <div class="auth-tabs">
                 <div class="auth-tab active" id="tab-login" onclick="switchAuthTab('login')">
@@ -61,17 +133,17 @@
             <div class="auth-panel active" id="panel-login">
                 <div class="form-header">
                     <h1>Welcome Back</h1>
-                    <p>Enter your campus credentials to access your reports and claims.</p>
+                    <p>Enter your credentials to access your reports, claims, and storage portal.</p>
                 </div>
 
                 <form id="login-form">
                     <div class="form-group">
-                        <label class="form-label" for="login-email">Campus Email <span class="required">*</span></label>
+                        <label class="form-label" for="login-email">Email Address <span class="required">*</span></label>
                         <input
                             type="email"
                             id="login-email"
                             class="form-control"
-                            placeholder="student@university.edu"
+                            placeholder="user@university.edu"
                             required
                         >
                     </div>
@@ -96,11 +168,28 @@
             <!-- REGISTER PANEL -->
             <div class="auth-panel" id="panel-register">
                 <div class="form-header">
-                    <h1>Join Campus Community</h1>
-                    <p>Register as a student, faculty member, or campus staff.</p>
+                    <h1>Join the Platform</h1>
+                    <p>Choose your account type below to get started.</p>
+                </div>
+
+                <!-- Registration Choice: Regular User vs. Storage Member Applicant -->
+                <div class="user-type-selector">
+                    <div class="type-pill-btn active" id="choice-btn-regular" onclick="selectRegType('regular')">
+                        👤 Regular User
+                        <div style="font-size: 0.78rem; font-weight: normal; color: var(--color-text-muted); margin-top: 0.2rem;">
+                            Report, claim, and search items
+                        </div>
+                    </div>
+                    <div class="type-pill-btn" id="choice-btn-storage" onclick="selectRegType('storage')">
+                        🏢 Storage Member Applicant
+                        <div style="font-size: 0.78rem; font-weight: normal; color: var(--color-text-muted); margin-top: 0.2rem;">
+                            Individual or organization storage point
+                        </div>
+                    </div>
                 </div>
 
                 <form id="register-form">
+                    <!-- Standard Account Fields (Common to both) -->
                     <div class="form-group">
                         <label class="form-label" for="reg-name">Full Name <span class="required">*</span></label>
                         <input
@@ -113,7 +202,7 @@
                     </div>
 
                     <div class="form-group">
-                        <label class="form-label" for="reg-email">Campus Email <span class="required">*</span></label>
+                        <label class="form-label" for="reg-email">Email Address <span class="required">*</span></label>
                         <input
                             type="email"
                             id="reg-email"
@@ -121,27 +210,6 @@
                             placeholder="alex@university.edu"
                             required
                         >
-                    </div>
-
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label class="form-label" for="reg-id">Student / Staff ID</label>
-                            <input
-                                type="text"
-                                id="reg-id"
-                                class="form-control"
-                                placeholder="STU-2024-918"
-                            >
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label" for="reg-dept">Department</label>
-                            <input
-                                type="text"
-                                id="reg-dept"
-                                class="form-control"
-                                placeholder="Engineering"
-                            >
-                        </div>
                     </div>
 
                     <div class="form-group">
@@ -156,7 +224,190 @@
                         >
                     </div>
 
-                    <button type="submit" id="btn-submit-register" class="btn btn-primary" style="width: 100%;">
+                    <!-- Regular User Specific Fields -->
+                    <div id="section-regular-fields">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label" for="reg-id">Student / Staff ID</label>
+                                <input
+                                    type="text"
+                                    id="reg-id"
+                                    class="form-control"
+                                    placeholder="STU-2024-918"
+                                >
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="reg-dept">Department</label>
+                                <input
+                                    type="text"
+                                    id="reg-dept"
+                                    class="form-control"
+                                    placeholder="Engineering"
+                                >
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Storage Member Applicant Specific Fields -->
+                    <div id="section-storage-fields" style="display: none; border-top: 1px dashed var(--color-border); padding-top: 1.25rem; margin-top: 1rem;">
+                        <div style="font-size: 0.95rem; font-weight: 700; margin-bottom: 0.25rem;">
+                            Storage Membership Details
+                        </div>
+                        <p style="font-size: 0.85rem; color: var(--color-text-muted); margin-bottom: 1rem;">
+                            Select whether you are applying as a safe individual drop point or an authorized institution/establishment.
+                        </p>
+
+                        <!-- Storage Sub-type: Individual vs Organization -->
+                        <div class="storage-sub-type">
+                            <button type="button" class="storage-sub-btn active" id="btn-sub-indiv" onclick="selectStorageSubType('INDIVIDUAL')">
+                                🏠 Individual Member
+                            </button>
+                            <button type="button" class="storage-sub-btn" id="btn-sub-org" onclick="selectStorageSubType('ORGANIZATION')">
+                                🏫 Organization / Institution
+                            </button>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="storage-phone">Contact Phone Number <span class="required">*</span></label>
+                            <input
+                                type="tel"
+                                id="storage-phone"
+                                class="form-control"
+                                placeholder="+91-9876543210"
+                            >
+                        </div>
+
+                        <!-- Organization Specific Fields -->
+                        <div id="fields-org-only" style="display: none;">
+                            <div class="form-group">
+                                <label class="form-label" for="storage-org-name">Organization / Establishment Name <span class="required">*</span></label>
+                                <input
+                                    type="text"
+                                    id="storage-org-name"
+                                    class="form-control"
+                                    placeholder="Apex Institute of Technology / Campus Bookstore"
+                                >
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label class="form-label" for="storage-org-type">Organization Type <span class="required">*</span></label>
+                                    <select id="storage-org-type" class="form-control" onchange="toggleInstitutionalFields()">
+                                        <option value="COLLEGE">College / University</option>
+                                        <option value="SCHOOL">School</option>
+                                        <option value="SHOP">Shop / Retail Store</option>
+                                        <option value="OFFICE">Office / Establishment</option>
+                                        <option value="OTHER">Other Approved Partner</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="storage-rep">Authorized Representative Name</label>
+                                    <input
+                                        type="text"
+                                        id="storage-rep"
+                                        class="form-control"
+                                        placeholder="Dr. S. Nair / Manager"
+                                    >
+                                </div>
+                            </div>
+
+                            <!-- Institutional Campus Fields (For College / School) -->
+                            <div id="fields-institution-details" style="background: var(--color-bg); padding: 1rem; border-radius: var(--radius); border: 1px solid var(--color-border); margin-bottom: 1rem;">
+                                <div style="font-size: 0.88rem; font-weight: 700; margin-bottom: 0.5rem;">
+                                    🎓 Campus Storage Department Details
+                                </div>
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label class="form-label" for="storage-dept-name">Designated Department</label>
+                                        <input type="text" id="storage-dept-name" class="form-control" placeholder="Student Welfare & Lost-Property Office">
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label" for="storage-officer">Officer / Professor In Charge</label>
+                                        <input type="text" id="storage-officer" class="form-control" placeholder="Prof. K. Sharma">
+                                    </div>
+                                </div>
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label class="form-label" for="storage-room">Building &amp; Room Number</label>
+                                        <input type="text" id="storage-room" class="form-control" placeholder="Administrative Block, Room 104">
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label" for="storage-backup-contact">Backup Contact</label>
+                                        <input type="text" id="storage-backup-contact" class="form-control" placeholder="Security Desk Ext. 410">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Drop-off Location & Capacity -->
+                        <div class="form-group">
+                            <label class="form-label" for="storage-address">
+                                Safe Drop-off Physical Address <span class="required">*</span>
+                            </label>
+                            <textarea
+                                id="storage-address"
+                                class="form-control"
+                                rows="2"
+                                placeholder="Enter the exact physical address where items will be received and stored safely."
+                            ></textarea>
+                            <div class="privacy-badge">
+                                🔒 Residential Privacy Protected: Personal home addresses are strictly kept confidential and never made public.
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label" for="storage-hours">Operating / Availability Hours</label>
+                                <input
+                                    type="text"
+                                    id="storage-hours"
+                                    class="form-control"
+                                    value="Monday – Friday, 09:00 AM – 05:00 PM"
+                                >
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="storage-capacity">Storage Capacity (Items)</label>
+                                <input
+                                    type="number"
+                                    id="storage-capacity"
+                                    class="form-control"
+                                    value="25"
+                                    min="1"
+                                    max="500"
+                                >
+                            </div>
+                        </div>
+
+                        <div class="form-group" id="group-emergency-contact">
+                            <label class="form-label" for="storage-emergency">Emergency / Escalation Contact</label>
+                            <input
+                                type="text"
+                                id="storage-emergency"
+                                class="form-control"
+                                placeholder="Name and alternate phone number"
+                            >
+                        </div>
+
+                        <!-- Partner Agreement Review -->
+                        <div class="form-group">
+                            <label class="form-label">Storage Partner Agreement (v1.0)</label>
+                            <div class="agreement-box" id="agreement-text-box">
+                                Storage members agree to maintain custody of deposited items securely, confirm physical receipts accurately, never claim ownership of stored items, report damaged or disputed items immediately, and release items only upon verified owner identification and OTP/QR handover confirmation.
+                            </div>
+                            <div style="display: flex; align-items: flex-start; gap: 0.5rem; margin-top: 0.5rem;">
+                                <input type="checkbox" id="storage-agreement-chk" style="margin-top: 0.25rem;">
+                                <label for="storage-agreement-chk" style="font-size: 0.85rem; color: var(--color-text);">
+                                    I have read, understood, and accept the <strong>Campus &amp; Community Storage Partner Agreement</strong>.
+                                </label>
+                            </div>
+                        </div>
+
+                        <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: var(--radius); padding: 0.75rem 1rem; font-size: 0.85rem; color: #92400e; margin-bottom: 1.25rem;">
+                            ⚠️ <strong>Approval Note:</strong> Submitting a storage membership application registers your account with regular user access while your storage application is reviewed and approved by an administrator.
+                        </div>
+                    </div>
+
+                    <button type="submit" id="btn-submit-register" class="btn btn-primary" style="width: 100%; margin-top: 0.5rem;">
                         Create Account
                     </button>
                 </form>
@@ -166,7 +417,7 @@
 
     <footer class="footer">
         <div class="container">
-            <p>&copy; 2026 Lost &amp; Found Management System. Built for campus communities.</p>
+            <p>&copy; 2026 Lost &amp; Found Management System. Three-Portal Campus &amp; Public Ecosystem.</p>
         </div>
     </footer>
 
@@ -176,6 +427,9 @@
     <script src="../js/app.js"></script>
 
     <script>
+        let selectedRegType = 'regular'; // 'regular' or 'storage'
+        let selectedStorageSubType = 'INDIVIDUAL'; // 'INDIVIDUAL' or 'ORGANIZATION'
+
         function switchAuthTab(mode) {
             const loginTab = document.getElementById('tab-login');
             const regTab = document.getElementById('tab-register');
@@ -195,12 +449,73 @@
             }
         }
 
-        // Check URL query param for default mode (?mode=register)
-        document.addEventListener('DOMContentLoaded', () => {
+        function selectRegType(type) {
+            selectedRegType = type;
+            const regBtn = document.getElementById('choice-btn-regular');
+            const storeBtn = document.getElementById('choice-btn-storage');
+            const regSection = document.getElementById('section-regular-fields');
+            const storeSection = document.getElementById('section-storage-fields');
+            const submitBtn = document.getElementById('btn-submit-register');
+
+            if (type === 'storage') {
+                regBtn.classList.remove('active');
+                storeBtn.classList.add('active');
+                regSection.style.display = 'none';
+                storeSection.style.display = 'block';
+                submitBtn.textContent = 'Submit Application & Create Account';
+            } else {
+                storeBtn.classList.remove('active');
+                regBtn.classList.add('active');
+                storeSection.style.display = 'none';
+                regSection.style.display = 'block';
+                submitBtn.textContent = 'Create Account';
+            }
+        }
+
+        function selectStorageSubType(subType) {
+            selectedStorageSubType = subType;
+            const btnIndiv = document.getElementById('btn-sub-indiv');
+            const btnOrg = document.getElementById('btn-sub-org');
+            const orgFields = document.getElementById('fields-org-only');
+
+            if (subType === 'ORGANIZATION') {
+                btnIndiv.classList.remove('active');
+                btnOrg.classList.add('active');
+                orgFields.style.display = 'block';
+                toggleInstitutionalFields();
+            } else {
+                btnOrg.classList.remove('active');
+                btnIndiv.classList.add('active');
+                orgFields.style.display = 'none';
+            }
+        }
+
+        function toggleInstitutionalFields() {
+            const orgType = document.getElementById('storage-org-type').value;
+            const instFields = document.getElementById('fields-institution-details');
+            if (orgType === 'COLLEGE' || orgType === 'SCHOOL' || orgType === 'UNIVERSITY') {
+                instFields.style.display = 'block';
+            } else {
+                instFields.style.display = 'none';
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
             const params = new URLSearchParams(window.location.search);
             if (params.get('mode') === 'register') {
                 switchAuthTab('register');
+                if (params.get('role') === 'storage') {
+                    selectRegType('storage');
+                }
             }
+
+            // Fetch agreement text dynamically from API
+            try {
+                const ag = await apiFetch('/storage/agreement');
+                if (ag && ag.agreement_text) {
+                    document.getElementById('agreement-text-box').textContent = ag.agreement_text;
+                }
+            } catch (_) {}
 
             // Wire Login Form
             document.getElementById('login-form').addEventListener('submit', async (e) => {
@@ -225,29 +540,83 @@
                 }
             });
 
-            // Wire Register Form
+            // Wire Register Form (Handles both Regular User & Storage Member Applicant)
             document.getElementById('register-form').addEventListener('submit', async (e) => {
                 e.preventDefault();
                 const name = document.getElementById('reg-name').value.trim();
                 const email = document.getElementById('reg-email').value.trim();
-                const id = document.getElementById('reg-id').value.trim();
-                const dept = document.getElementById('reg-dept').value.trim();
                 const password = document.getElementById('reg-password').value;
                 const btn = document.getElementById('btn-submit-register');
+
+                if (selectedRegType === 'storage') {
+                    const chk = document.getElementById('storage-agreement-chk');
+                    if (!chk.checked) {
+                        showToast('Please review and accept the Storage Partner Agreement.', 'error');
+                        return;
+                    }
+                    const address = document.getElementById('storage-address').value.trim();
+                    if (!address) {
+                        showToast('Please enter the safe drop-off physical address.', 'error');
+                        return;
+                    }
+                }
 
                 try {
                     btn.disabled = true;
                     btn.textContent = 'Creating account...';
-                    await window.Auth.register(email, password, name, id, dept);
-                    showToast('Account created! Please check your email to verify.', 'success');
+
+                    const id = document.getElementById('reg-id').value.trim();
+                    const dept = document.getElementById('reg-dept').value.trim();
+
+                    // Step 1: Register in Supabase Auth
+                    const regRes = await window.Auth.register(email, password, name, id, dept);
+
+                    // Step 2: If Storage Member Applicant, submit application
+                    if (selectedRegType === 'storage') {
+                        btn.textContent = 'Submitting storage application...';
+                        const isOrg = selectedStorageSubType === 'ORGANIZATION';
+                        const orgType = isOrg ? document.getElementById('storage-org-type').value : null;
+
+                        const applicationPayload = {
+                            membership_type: selectedStorageSubType,
+                            organization_type: orgType,
+                            organization_name: isOrg ? document.getElementById('storage-org-name').value.trim() : null,
+                            authorized_representative: isOrg ? document.getElementById('storage-rep').value.trim() : null,
+                            designated_department: isOrg ? document.getElementById('storage-dept-name').value.trim() : null,
+                            responsible_officer_name: isOrg ? document.getElementById('storage-officer').value.trim() : null,
+                            building_and_room: isOrg ? document.getElementById('storage-room').value.trim() : null,
+                            official_phone: document.getElementById('storage-phone').value.trim() || null,
+                            official_email: email,
+                            safe_dropoff_address: document.getElementById('storage-address').value.trim(),
+                            operating_hours: document.getElementById('storage-hours').value.trim(),
+                            storage_capacity: parseInt(document.getElementById('storage-capacity').value) || 25,
+                            emergency_contact: document.getElementById('storage-emergency').value.trim() || null,
+                            agreement_accepted: true,
+                            agreement_version: 'v1.0'
+                        };
+
+                        try {
+                            await apiFetch('/storage/apply', {
+                                method: 'POST',
+                                body: JSON.stringify(applicationPayload)
+                            });
+                            showToast('Storage Member application submitted! Awaiting admin review.', 'success');
+                        } catch (appErr) {
+                            console.warn('Storage application post-registration error:', appErr);
+                        }
+                    } else {
+                        showToast('Account created successfully!', 'success');
+                    }
+
                     setTimeout(() => {
-                        switchAuthTab('login');
+                        window.location.href = 'dashboard.html';
                     }, 1200);
+
                 } catch (err) {
                     showToast(err.message || 'Registration failed.', 'error');
                 } finally {
                     btn.disabled = false;
-                    btn.textContent = 'Create Account';
+                    btn.textContent = selectedRegType === 'storage' ? 'Submit Application & Create Account' : 'Create Account';
                 }
             });
         });

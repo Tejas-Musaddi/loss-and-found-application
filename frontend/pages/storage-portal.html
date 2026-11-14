@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Storage Member Portal — Lost &amp; Found</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        .portal-tabs {
+            display: flex;
+            gap: 0.5rem;
+            border-bottom: 2px solid var(--color-border);
+            margin: 2rem 0 1.5rem;
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+        .portal-tab {
+            padding: 0.75rem 1.25rem;
+            font-weight: 600;
+            cursor: pointer;
+            color: var(--color-text-muted);
+            border-bottom: 2px solid transparent;
+            margin-bottom: -2px;
+            transition: all 0.2s;
+        }
+        .portal-tab.active {
+            color: var(--color-primary);
+            border-bottom-color: var(--color-primary);
+        }
+        .portal-view {
+            display: none;
+        }
+        .portal-view.active {
+            display: block;
+        }
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(15, 23, 42, 0.6);
+            z-index: 200;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+        .modal-overlay.active {
+            display: flex;
+        }
+        .modal-card {
+            background: var(--color-surface);
+            border-radius: var(--radius-lg);
+            padding: 2rem;
+            max-width: 580px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: var(--shadow-lg);
+            animation: toast-in 0.2s ease-out;
+        }
+        .custody-code-pill {
+            display: inline-block;
+            font-family: monospace;
+            font-weight: 800;
+            font-size: 0.95rem;
+            padding: 0.25rem 0.5rem;
+            border-radius: var(--radius-sm);
+            background: #e0f2fe;
+            color: #0369a1;
+            border: 1px solid #bae6fd;
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="container">
+            <a href="../index.html" class="logo">
+                <span>🔍</span> Lost &amp; Found
+            </a>
+            <nav class="nav">
+                <!-- Dynamically populated -->
+            </nav>
+        </div>
+    </header>
+
+    <div class="dashboard-header">
+        <div class="container">
+            <div class="dashboard-title-row">
+                <div>
+                    <h1 style="font-size: 1.85rem; font-weight: 800;">Storage Member Operations</h1>
+                    <p style="color: var(--color-text-muted);">
+                        Physical Custody Management, Intake Verification &amp; Verified Item Handovers
+                    </p>
+                </div>
+                <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+                    <button onclick="openIntakeModal()" class="btn btn-primary btn-sm">
+                        📦 Intake / Confirm Receipt
+                    </button>
+                    <a href="dashboard.html" class="btn btn-outline btn-sm">User Dashboard →</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <main class="container section">
+        <!-- METRICS / CAPACITY GRID -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon">📦</div>
+                <div class="stat-info">
+                    <h4>Items In Custody</h4>
+                    <div class="stat-number" id="s-custody-count">0</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">📥</div>
+                <div class="stat-info">
+                    <h4>Deposit Requests</h4>
+                    <div class="stat-number" id="s-deposit-requests" style="color: var(--color-warning);">0</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">🤝</div>
+                <div class="stat-info">
+                    <h4>Awaiting Handover</h4>
+                    <div class="stat-number" id="s-awaiting-handover" style="color: var(--color-secondary);">0</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">🏢</div>
+                <div class="stat-info">
+                    <h4>Capacity Utilization</h4>
+                    <div class="stat-number" id="s-capacity-usage">0 / 0</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PORTAL TABS -->
+        <div class="portal-tabs">
+            <div class="portal-tab active" onclick="switchPortalTab('custody')">Items in Custody</div>
+            <div class="portal-tab" onclick="switchPortalTab('deposits')">Deposit Requests</div>
+            <div class="portal-tab" onclick="switchPortalTab('handovers')">Handover Collection Queue</div>
+            <div class="portal-tab" onclick="switchPortalTab('locations')">My Assigned Drop Points</div>
+        </div>
+
+        <!-- TAB 1: ITEMS IN CUSTODY -->
+        <div class="portal-view active" id="view-custody">
+            <div class="table-card">
+                <div class="table-header">
+                    <h3>Secured Inventory in Your Custody</h3>
+                    <button onclick="openIntakeModal()" class="btn btn-primary btn-sm">+ Log New Physical Item</button>
+                </div>
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Reference Code</th>
+                                <th>Item Title</th>
+                                <th>Category</th>
+                                <th>Shelf / Bin Location</th>
+                                <th>Received Date</th>
+                                <th>Condition Notes</th>
+                                <th>Custody Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="storage-custody-body">
+                            <tr>
+                                <td colspan="8" style="text-align: center; padding: 2rem;">Loading custody records...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: DEPOSIT REQUESTS -->
+        <div class="portal-view" id="view-deposits">
+            <div class="table-card">
+                <div class="table-header">
+                    <h3>Incoming Deposit Requests from Finders</h3>
+                </div>
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Item Title</th>
+                                <th>Category</th>
+                                <th>Requested Drop Point</th>
+                                <th>Requested Date</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="storage-deposits-body">
+                            <tr>
+                                <td colspan="6" style="text-align: center; padding: 2rem;">Loading deposit requests...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: HANDOVER COLLECTION QUEUE -->
+        <div class="portal-view" id="view-handovers">
+            <div class="table-card">
+                <div class="table-header">
+                    <h3>Approved Claims Ready for Collection</h3>
+                    <p style="color: var(--color-text-muted); font-size: 0.85rem; margin: 0;">
+                        Only release physical items to verified claimants matching approved administrator claims.
+                    </p>
+                </div>
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Item Title</th>
+                                <th>Category</th>
+                                <th>Claimant Name</th>
+                                <th>Claimant Email</th>
+                                <th>Approval Date</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="storage-handovers-body">
+                            <tr>
+                                <td colspan="6" style="text-align: center; padding: 2rem;">Loading handover queue...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 4: ASSIGNED DROP POINTS -->
+        <div class="portal-view" id="view-locations">
+            <div class="table-card">
+                <div class="table-header">
+                    <h3>Assigned Storage Locations &amp; Drop Points</h3>
+                </div>
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Location Name</th>
+                                <th>Type</th>
+                                <th>Safe Physical Address</th>
+                                <th>Operating Hours</th>
+                                <th>Max Capacity</th>
+                                <th>Public Drop Point</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="storage-locations-body">
+                            <tr>
+                                <td colspan="7" style="text-align: center; padding: 2rem;">Loading assigned locations...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- MODAL: INTAKE PHYSICAL ITEM / CONFIRM RECEIPT -->
+    <div class="modal-overlay" id="modal-intake">
+        <div class="modal-card">
+            <h3 style="font-size: 1.35rem; font-weight: 800; margin: 0 0 0.5rem 0;">Physical Item Intake &amp; Receipt</h3>
+            <p style="font-size: 0.85rem; color: var(--color-text-muted); margin-bottom: 1rem;">
+                Confirm receipt of a physical found item, record condition notes, and generate a custody reference code.
+            </p>
+
+            <form id="form-intake">
+                <div class="form-group">
+                    <label class="form-label" for="intake-report-id">Found Item Report ID / Reference <span class="required">*</span></label>
+                    <input type="text" id="intake-report-id" class="form-control" placeholder="Paste UUID of the Found Report" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="intake-location-select">Assigned Storage Location <span class="required">*</span></label>
+                    <select id="intake-location-select" class="form-control" required>
+                        <option value="">Loading locations...</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="intake-condition">Physical Condition &amp; Visual Notes <span class="required">*</span></label>
+                    <textarea id="intake-condition" class="form-control" rows="3" placeholder="e.g. Black leather wallet, intact zip, light scuff on corner, contains 2 cards." required></textarea>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="intake-shelf">Storage Bin / Shelf</label>
+                        <input type="text" id="intake-shelf" class="form-control" placeholder="Bin 4A / Shelf 2">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="intake-photo-url">Condition Photo URL (Optional)</label>
+                        <input type="url" id="intake-photo-url" class="form-control" placeholder="https://...">
+                    </div>
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1.5rem;">
+                    <button type="button" onclick="closeIntakeModal()" class="btn btn-outline">Cancel</button>
+                    <button type="submit" id="btn-submit-intake" class="btn btn-primary">Confirm Receipt &amp; Generate Code</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: HANDOVER VERIFICATION -->
+    <div class="modal-overlay" id="modal-handover">
+        <div class="modal-card">
+            <h3 style="font-size: 1.35rem; font-weight: 800; margin: 0 0 0.5rem 0;">Confirm Item Handover to Owner</h3>
+            <p style="font-size: 0.85rem; color: var(--color-text-muted); margin-bottom: 1rem;" id="handover-summary-text">
+                Verify identity and confirm physical release.
+            </p>
+
+            <form id="form-handover">
+                <input type="hidden" id="handover-claim-id">
+                <input type="hidden" id="handover-report-id">
+
+                <div class="form-group">
+                    <label class="form-label" for="handover-custody-select">Matching Custody Item <span class="required">*</span></label>
+                    <select id="handover-custody-select" class="form-control" required>
+                        <option value="">Select custody item to release...</option>
+                    </select>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="handover-method">Verification Method <span class="required">*</span></label>
+                        <select id="handover-method" class="form-control">
+                            <option value="OTP_CODE">One-Time Password (OTP)</option>
+                            <option value="STUDENT_ID_VERIFIED">Campus Student / Staff Photo ID</option>
+                            <option value="GOVT_PHOTO_ID">Government Issued Photo ID</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="handover-otp">OTP Code (if applicable)</label>
+                        <input type="text" id="handover-otp" class="form-control" placeholder="e.g. 849201">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="handover-notes">Handover Notes / Signature Record</label>
+                    <textarea id="handover-notes" class="form-control" rows="2" placeholder="Recipient verified against ID card #4928. Item handed over in good condition."></textarea>
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1.5rem;">
+                    <button type="button" onclick="closeHandoverModal()" class="btn btn-outline">Cancel</button>
+                    <button type="submit" id="btn-submit-handover" class="btn btn-secondary">Confirm Handover &amp; Mark Recovered</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: REPORT DISPUTE -->
+    <div class="modal-overlay" id="modal-dispute">
+        <div class="modal-card">
+            <h3 style="font-size: 1.35rem; font-weight: 800; margin: 0 0 0.5rem 0; color: var(--color-danger);">Report Custody Dispute / Damage</h3>
+            <p style="font-size: 0.85rem; color: var(--color-text-muted); margin-bottom: 1rem;">
+                Flag items that have been damaged, disputed, or found missing from physical storage.
+            </p>
+
+            <form id="form-dispute">
+                <input type="hidden" id="dispute-custody-id">
+
+                <div class="form-group">
+                    <label class="form-label" for="dispute-details">Dispute Details &amp; Circumstances <span class="required">*</span></label>
+                    <textarea id="dispute-details" class="form-control" rows="4" placeholder="Describe the discrepancy, damage, or dispute clearly for administrative review." required></textarea>
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1.5rem;">
+                    <button type="button" onclick="closeDisputeModal()" class="btn btn-outline">Cancel</button>
+                    <button type="submit" class="btn btn-primary" style="background: var(--color-danger); border-color: var(--color-danger);">Log Dispute</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2026 Lost &amp; Found Management System. Three-Portal Physical Custody Ecosystem.</p>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/app.js"></script>
+
+    <script>
+        let portalDashboardData = null;
+
+        function switchPortalTab(name) {
+            document.querySelectorAll('.portal-tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.portal-view').forEach(v => v.classList.remove('active'));
+
+            const tab = event.target;
+            const view = document.getElementById(`view-${name}`);
+            if (tab && view) {
+                tab.classList.add('active');
+                view.classList.add('active');
+            }
+        }
+
+        function openIntakeModal(prefilledReportId = null) {
+            if (prefilledReportId) {
+                document.getElementById('intake-report-id').value = prefilledReportId;
+            }
+            document.getElementById('modal-intake').classList.add('active');
+        }
+
+        function closeIntakeModal() {
+            document.getElementById('modal-intake').classList.remove('active');
+        }
+
+        function openHandoverModal(claimId, reportId, itemTitle, claimantName) {
+            document.getElementById('handover-claim-id').value = claimId;
+            document.getElementById('handover-report-id').value = reportId;
+            document.getElementById('handover-summary-text').textContent = `Claimant: ${claimantName} • Item: ${itemTitle}`;
+
+            // Populate custody select with currently available custody items
+            const select = document.getElementById('handover-custody-select');
+            const items = portalDashboardData?.items_in_custody || [];
+            select.innerHTML = items.map(c => `
+                <option value="${c.id}">${c.custody_reference_code} — ${c.item_title} (Shelf: ${c.storage_bin_or_shelf || 'General'})</option>
+            `).join('') || '<option value="">No items in custody</option>';
+
+            document.getElementById('modal-handover').classList.add('active');
+        }
+
+        function closeHandoverModal() {
+            document.getElementById('modal-handover').classList.remove('active');
+        }
+
+        function openDisputeModal(custodyId) {
+            document.getElementById('dispute-custody-id').value = custodyId;
+            document.getElementById('modal-dispute').classList.add('active');
+        }
+
+        function closeDisputeModal() {
+            document.getElementById('modal-dispute').classList.remove('active');
+        }
+
+        async function loadStoragePortal() {
+            try {
+                portalDashboardData = await apiFetch('/storage/dashboard');
+
+                // 1. Metrics & Capacity
+                document.getElementById('s-custody-count').textContent = portalDashboardData.items_in_custody?.length || 0;
+                document.getElementById('s-deposit-requests').textContent = portalDashboardData.pending_deposit_requests?.length || 0;
+                document.getElementById('s-awaiting-handover').textContent = portalDashboardData.approved_claims_awaiting_handover?.length || 0;
+                document.getElementById('s-capacity-usage').textContent = `${portalDashboardData.current_occupancy} / ${portalDashboardData.total_capacity}`;
+
+                // Populate Intake Location Dropdown
+                const locSelect = document.getElementById('intake-location-select');
+                const locs = portalDashboardData.assigned_locations || [];
+                locSelect.innerHTML = locs.map(l => `<option value="${l.id}">${l.name} (${l.address})</option>`).join('')
+                    || '<option value="">No assigned locations</option>';
+
+                // 2. Render Items in Custody
+                const custBody = document.getElementById('storage-custody-body');
+                const custItems = portalDashboardData.items_in_custody || [];
+                if (custItems.length === 0) {
+                    custBody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 2rem;">No items currently in custody.</td></tr>';
+                } else {
+                    custBody.innerHTML = custItems.map(c => `
+                        <tr>
+                            <td><span class="custody-code-pill">${c.custody_reference_code}</span></td>
+                            <td><strong>${c.item_title}</strong></td>
+                            <td>${c.category}</td>
+                            <td>📍 ${c.storage_bin_or_shelf || 'Main Desk'}</td>
+                            <td>${new Date(c.received_at).toLocaleDateString()}</td>
+                            <td><small>${c.condition_description}</small></td>
+                            <td><span class="badge ${c.custody_status === 'IN_CUSTODY' ? 'badge-found' : 'badge-lost'}">${c.custody_status}</span></td>
+                            <td>
+                                <button class="btn btn-outline btn-sm" onclick="openDisputeModal('${c.id}')" style="color: var(--color-danger); border-color: var(--color-danger);">
+                                    Dispute
+                                </button>
+                            </td>
+                        </tr>
+                    `).join('');
+                }
+
+                // 3. Render Deposit Requests
+                const depBody = document.getElementById('storage-deposits-body');
+                const depItems = portalDashboardData.pending_deposit_requests || [];
+                if (depItems.length === 0) {
+                    depBody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 2rem;">No pending deposit requests.</td></tr>';
+                } else {
+                    depBody.innerHTML = depItems.map(d => `
+                        <tr>
+                            <td><strong>${d.item_title}</strong></td>
+                            <td>${d.category}</td>
+                            <td>📍 Drop Point Location</td>
+                            <td>${new Date(d.created_at).toLocaleDateString()}</td>
+                            <td><span class="badge badge-warning">${d.status}</span></td>
+                            <td>
+                                <div style="display: flex; gap: 0.35rem;">
+                                    <button class="btn btn-primary btn-sm" onclick="actionDeposit('${d.id}', 'ACCEPT', '${d.report_id}')">Accept &amp; Intake</button>
+                                    <button class="btn btn-outline btn-sm" onclick="actionDeposit('${d.id}', 'REJECT', null)">Reject</button>
+                                </div>
+                            </td>
+                        </tr>
+                    `).join('');
+                }
+
+                // 4. Render Handover Collection Queue
+                const handBody = document.getElementById('storage-handovers-body');
+                const handItems = portalDashboardData.approved_claims_awaiting_handover || [];
+                if (handItems.length === 0) {
+                    handBody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 2rem;">No approved claims awaiting collection.</td></tr>';
+                } else {
+                    handBody.innerHTML = handItems.map(h => `
+                        <tr>
+                            <td><strong>${h.item_title}</strong></td>
+                            <td>${h.category}</td>
+                            <td>👤 ${h.claimant_name}</td>
+                            <td>${h.claimant_email}</td>
+                            <td>${h.approved_at ? new Date(h.approved_at).toLocaleDateString() : 'Recently'}</td>
+                            <td>
+                                <button class="btn btn-secondary btn-sm" onclick="openHandoverModal('${h.claim_id}', '${h.report_id}', '${escapeHtml(h.item_title)}', '${escapeHtml(h.claimant_name)}')">
+                                    🛡️ Handover to Owner
+                                </button>
+                            </td>
+                        </tr>
+                    `).join('');
+                }
+
+                // 5. Render Assigned Drop Points
+                const locBody = document.getElementById('storage-locations-body');
+                if (locs.length === 0) {
+                    locBody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 2rem;">No storage locations assigned. Contact administrator.</td></tr>';
+                } else {
+                    locBody.innerHTML = locs.map(l => `
+                        <tr>
+                            <td><strong>${l.name}</strong></td>
+                            <td><span class="badge badge-found">${l.location_type}</span></td>
+                            <td><small>${l.address}</small></td>
+                            <td>${l.operating_hours || 'Mon-Fri 9-5'}</td>
+                            <td>${l.max_capacity} items</td>
+                            <td>${l.is_public_drop_point ? '🌐 Public Drop Point' : '🔒 Campus Private'}</td>
+                            <td>${l.is_active ? '✅ Active' : '❌ Inactive'}</td>
+                        </tr>
+                    `).join('');
+                }
+
+            } catch (err) {
+                console.error('Storage portal load error:', err);
+                showToast(`Storage access error: ${err.message}`, 'error');
+            }
+        }
+
+        async function actionDeposit(requestId, action, reportId) {
+            let reason = null;
+            if (action === 'REJECT') {
+                reason = prompt('Please enter the reason for rejecting this deposit request:');
+                if (!reason) return;
+            }
+
+            try {
+                await apiFetch(`/storage/deposit-requests/${requestId}/action`, {
+                    method: 'POST',
+                    body: JSON.stringify({ action: action, rejection_reason: reason })
+                });
+                showToast(`Deposit request marked as ${action.toLowerCase()}.`, 'success');
+                if (action === 'ACCEPT' && reportId) {
+                    openIntakeModal(reportId);
+                }
+                loadStoragePortal();
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+        }
+
+        function escapeHtml(str) {
+            return (str || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (window.Auth) {
+                window.Auth.onAuthStateChange(() => {
+                    loadStoragePortal();
+                });
+            }
+            loadStoragePortal();
+
+            // Wire Intake Form
+            document.getElementById('form-intake').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const btn = document.getElementById('btn-submit-intake');
+                const payload = {
+                    report_id: document.getElementById('intake-report-id').value.trim(),
+                    storage_location_id: document.getElementById('intake-location-select').value,
+                    condition_description: document.getElementById('intake-condition').value.trim(),
+                    storage_bin_or_shelf: document.getElementById('intake-shelf').value.trim() || null,
+                    condition_photo_url: document.getElementById('intake-photo-url').value.trim() || null
+                };
+
+                try {
+                    btn.disabled = true;
+                    btn.textContent = 'Recording intake...';
+                    const res = await apiFetch('/storage/custody/confirm-receipt', {
+                        method: 'POST',
+                        body: JSON.stringify(payload)
+                    });
+                    showToast(`Physical receipt confirmed! Reference Code: ${res.custody_reference_code}`, 'success');
+                    closeIntakeModal();
+                    loadStoragePortal();
+                } catch (err) {
+                    showToast(err.message || 'Intake failed.', 'error');
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = 'Confirm Receipt & Generate Code';
+                }
+            });
+
+            // Wire Handover Form
+            document.getElementById('form-handover').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const btn = document.getElementById('btn-submit-handover');
+                const payload = {
+                    claim_id: document.getElementById('handover-claim-id').value,
+                    custody_id: document.getElementById('handover-custody-select').value,
+                    verification_method: document.getElementById('handover-method').value,
+                    otp_code: document.getElementById('handover-otp').value.trim() || null,
+                    notes: document.getElementById('handover-notes').value.trim() || null
+                };
+
+                try {
+                    btn.disabled = true;
+                    btn.textContent = 'Verifying handover...';
+                    await apiFetch('/storage/custody/handover-verify', {
+                        method: 'POST',
+                        body: JSON.stringify(payload)
+                    });
+                    showToast('Item successfully handed over and marked RECOVERED!', 'success');
+                    closeHandoverModal();
+                    loadStoragePortal();
+                } catch (err) {
+                    showToast(err.message || 'Handover failed.', 'error');
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = 'Confirm Handover & Mark Recovered';
+                }
+            });
+
+            // Wire Dispute Form
+            document.getElementById('form-dispute').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const custodyId = document.getElementById('dispute-custody-id').value;
+                const details = document.getElementById('dispute-details').value.trim();
+
+                try {
+                    await apiFetch('/storage/custody/report-dispute', {
+                        method: 'POST',
+                        body: JSON.stringify({ custody_id: custodyId, dispute_details: details })
+                    });
+                    showToast('Custody item flagged as DISPUTED. Admin notified.', 'info');
+                    closeDisputeModal();
+                    loadStoragePortal();
+                } catch (err) {
+                    showToast(err.message, 'error');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

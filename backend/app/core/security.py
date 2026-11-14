@@ -103,11 +103,35 @@ def require_role(required_role: UserRole) -> Callable[[Profile], Profile]:
 async def require_admin(
     current_user: Annotated[Profile, Depends(get_current_user)],
 ) -> Profile:
-    """Enforces ADMINISTRATOR role."""
-    if current_user.role != UserRole.ADMINISTRATOR:
+    """Enforces administrator role (ADMINISTRATOR, GLOBAL_ADMIN, or INSTITUTION_ADMIN)."""
+    if current_user.role not in (UserRole.ADMINISTRATOR, UserRole.GLOBAL_ADMIN, UserRole.INSTITUTION_ADMIN):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Access forbidden: requires Administrator privileges.",
+        )
+    return current_user
+
+
+async def require_global_admin(
+    current_user: Annotated[Profile, Depends(get_current_user)],
+) -> Profile:
+    """Enforces GLOBAL_ADMIN or platform ADMINISTRATOR privileges."""
+    if current_user.role not in (UserRole.ADMINISTRATOR, UserRole.GLOBAL_ADMIN):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access forbidden: requires Global Administrator privileges.",
+        )
+    return current_user
+
+
+async def require_storage_member(
+    current_user: Annotated[Profile, Depends(get_current_user)],
+) -> Profile:
+    """Enforces approved STORAGE_MEMBER privileges."""
+    if current_user.role not in (UserRole.STORAGE_MEMBER, UserRole.ADMINISTRATOR, UserRole.GLOBAL_ADMIN):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access forbidden: requires approved Storage Member privileges.",
         )
     return current_user
 

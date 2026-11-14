@@ -5,6 +5,57 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Member Dashboard — Lost &amp; Found</title>
     <link rel="stylesheet" href="../css/style.css">
+    <style>
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(15, 23, 42, 0.6);
+            z-index: 200;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+        .modal-overlay.active {
+            display: flex;
+        }
+        .modal-card {
+            background: var(--color-surface);
+            border-radius: var(--radius-lg);
+            padding: 2rem;
+            max-width: 600px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: var(--shadow-lg);
+            animation: toast-in 0.2s ease-out;
+        }
+        .storage-sub-type {
+            display: flex;
+            gap: 0.5rem;
+            margin: 1rem 0;
+            background: var(--color-bg);
+            padding: 0.35rem;
+            border-radius: var(--radius);
+            border: 1px solid var(--color-border);
+        }
+        .storage-sub-btn {
+            flex: 1;
+            padding: 0.45rem;
+            font-size: 0.88rem;
+            font-weight: 600;
+            border: none;
+            border-radius: var(--radius-sm);
+            background: transparent;
+            cursor: pointer;
+            color: var(--color-text-muted);
+        }
+        .storage-sub-btn.active {
+            background: var(--color-surface);
+            color: var(--color-primary);
+            box-shadow: var(--shadow-sm);
+        }
+    </style>
 </head>
 <body>
     <header class="header">
@@ -13,7 +64,7 @@
                 <span>🔍</span> Lost &amp; Found
             </a>
             <nav class="nav">
-                <!-- Dynamically populated by app.js -->
+                <!-- Dynamically populated -->
             </nav>
         </div>
     </header>
@@ -39,12 +90,35 @@
                     <a href="chat.html" class="btn btn-outline">
                         💬 FindMate AI
                     </a>
+                    <a href="drop-points.html" class="btn btn-outline">
+                        📍 Drop Points
+                    </a>
                 </div>
             </div>
         </div>
     </div>
 
     <main class="container section">
+        <!-- Storage Member Application Status / Apply CTA Banner -->
+        <div id="storage-status-banner" style="display: none; background: var(--color-surface); border: 1.5px solid var(--color-border); border-radius: var(--radius-lg); padding: 1.25rem 1.5rem; margin-bottom: 2rem; box-shadow: var(--shadow-sm); justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+            <div style="display: flex; align-items: center; gap: 1rem;">
+                <div style="font-size: 2rem;" id="storage-banner-icon">🏢</div>
+                <div>
+                    <h4 style="font-size: 1.05rem; font-weight: 700; margin: 0 0 0.25rem 0;" id="storage-banner-title">
+                        Become a Verified Storage Member
+                    </h4>
+                    <p style="font-size: 0.88rem; color: var(--color-text-muted); margin: 0;" id="storage-banner-desc">
+                        Help your campus community secure lost items by becoming an approved individual or organizational storage drop point.
+                    </p>
+                </div>
+            </div>
+            <div id="storage-banner-action">
+                <button onclick="openStorageModal()" class="btn btn-outline btn-sm">
+                    Apply for Storage Membership
+                </button>
+            </div>
+        </div>
+
         <!-- Summary Stats Grid -->
         <div class="stats-grid">
             <div class="stat-card">
@@ -93,13 +167,14 @@
                             <th>Location</th>
                             <th>Date</th>
                             <th>Status</th>
+                            <th>Custody</th>
                             <th>Matches</th>
                             <th>Actions</th>
                         </tr>
                     </thead>
                     <tbody id="my-reports-body">
                         <tr>
-                            <td colspan="8" style="text-align: center; color: var(--color-text-muted); padding: 2rem;">
+                            <td colspan="9" style="text-align: center; color: var(--color-text-muted); padding: 2.5rem;">
                                 Loading your reports...
                             </td>
                         </tr>
@@ -107,7 +182,128 @@
                 </table>
             </div>
         </div>
+        <!-- Support Section -->
+        <div class="card" style="margin-top: 2rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                <h2 style="font-size: 1.35rem; font-weight: 800;">Support Centre 🎫</h2>
+                <button class="btn btn-primary btn-sm" onclick="document.getElementById('support-form-wrap').style.display = document.getElementById('support-form-wrap').style.display === 'none' ? 'block' : 'none'">+ New Ticket</button>
+            </div>
+            <div id="support-form-wrap" style="display: none; margin-bottom: 1.5rem; padding: 1rem; background: var(--color-bg); border-radius: var(--radius-md); border: 1px solid var(--color-border);">
+                <form id="support-ticket-form" style="display: flex; flex-direction: column; gap: 0.75rem;">
+                    <div>
+                        <label class="form-label">Subject</label>
+                        <input type="text" id="ticket-subject" class="form-control" required placeholder="Brief summary of the issue">
+                    </div>
+                    <div>
+                        <label class="form-label">Category</label>
+                        <select id="ticket-category" class="form-control">
+                            <option value="GENERAL">General Question</option>
+                            <option value="REPORT_ISSUE">Report Issue</option>
+                            <option value="CLAIM_DISPUTE">Claim Dispute</option>
+                            <option value="STORAGE_INQUIRY">Storage Inquiry</option>
+                            <option value="TECHNICAL">Technical Issue</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label">Description</label>
+                        <textarea id="ticket-description" class="form-control" rows="3" required placeholder="Describe your issue in detail..."></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm" id="btn-submit-ticket">Submit Ticket</button>
+                </form>
+            </div>
+            <div id="my-tickets-list" style="color: var(--color-text-muted); text-align: center; padding: 1rem;">Loading your tickets...</div>
+        </div>
     </main>
+
+    <!-- STORAGE MEMBERSHIP APPLICATION MODAL -->
+    <div class="modal-overlay" id="storage-modal">
+        <div class="modal-card">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem;">
+                <div>
+                    <h3 style="font-size: 1.35rem; font-weight: 800; margin: 0 0 0.25rem 0;">Apply for Storage Membership</h3>
+                    <p style="font-size: 0.85rem; color: var(--color-text-muted); margin: 0;">
+                        Apply to become an approved physical custody and drop point for campus items.
+                    </p>
+                </div>
+                <button type="button" onclick="closeStorageModal()" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--color-text-muted);">&times;</button>
+            </div>
+
+            <form id="modal-storage-form">
+                <div class="storage-sub-type">
+                    <button type="button" class="storage-sub-btn active" id="modal-sub-indiv" onclick="setModalSubType('INDIVIDUAL')">
+                        🏠 Individual Citizen
+                    </button>
+                    <button type="button" class="storage-sub-btn" id="modal-sub-org" onclick="setModalSubType('ORGANIZATION')">
+                        🏫 Organization / College
+                    </button>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="m-storage-phone">Contact Phone Number <span class="required">*</span></label>
+                    <input type="tel" id="m-storage-phone" class="form-control" placeholder="+91-9876543210" required>
+                </div>
+
+                <div id="m-fields-org" style="display: none;">
+                    <div class="form-group">
+                        <label class="form-label" for="m-org-name">Establishment / Department Name <span class="required">*</span></label>
+                        <input type="text" id="m-org-name" class="form-control" placeholder="Apex Institute Lost Property Office / Bookstore">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label" for="m-org-type">Organization Type</label>
+                            <select id="m-org-type" class="form-control">
+                                <option value="COLLEGE">College / University</option>
+                                <option value="SCHOOL">School</option>
+                                <option value="SHOP">Shop / Retail</option>
+                                <option value="OFFICE">Office</option>
+                                <option value="OTHER">Other</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="m-org-rep">Authorized Representative</label>
+                            <input type="text" id="m-org-rep" class="form-control" placeholder="Prof. Sharma / Officer Varma">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="m-storage-address">Proposed Safe Drop-off Address <span class="required">*</span></label>
+                    <textarea id="m-storage-address" class="form-control" rows="2" placeholder="Full physical location address where items will be received." required></textarea>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="m-storage-hours">Operating Hours</label>
+                        <input type="text" id="m-storage-hours" class="form-control" value="Monday – Friday, 09:00 AM – 05:00 PM">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="m-storage-cap">Capacity (items)</label>
+                        <input type="number" id="m-storage-cap" class="form-control" value="25" min="1" max="500">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="m-storage-emergency">Emergency / Escalation Contact</label>
+                    <input type="text" id="m-storage-emergency" class="form-control" placeholder="Name and alternate phone number">
+                </div>
+
+                <div class="form-group" style="background: var(--color-bg); padding: 0.85rem; border-radius: var(--radius); border: 1px solid var(--color-border);">
+                    <div style="font-size: 0.82rem; color: #475569; margin-bottom: 0.5rem;" id="modal-agreement-text">
+                        Storage members agree to maintain custody of deposited items securely, confirm physical receipts accurately, never claim ownership of stored items, and release items only upon verified OTP/QR handover confirmation.
+                    </div>
+                    <div style="display: flex; align-items: flex-start; gap: 0.5rem;">
+                        <input type="checkbox" id="m-agreement-chk" required style="margin-top: 0.2rem;">
+                        <label for="m-agreement-chk" style="font-size: 0.85rem;">I accept the Campus &amp; Community Storage Partner Agreement.</label>
+                    </div>
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1.5rem;">
+                    <button type="button" onclick="closeStorageModal()" class="btn btn-outline">Cancel</button>
+                    <button type="submit" id="btn-submit-storage-modal" class="btn btn-primary">Submit Application</button>
+                </div>
+            </form>
+        </div>
+    </div>
 
     <footer class="footer">
         <div class="container">
@@ -121,6 +317,87 @@
     <script src="../js/app.js"></script>
 
     <script>
+        let modalSubType = 'INDIVIDUAL';
+
+        function openStorageModal() {
+            document.getElementById('storage-modal').classList.add('active');
+        }
+
+        function closeStorageModal() {
+            document.getElementById('storage-modal').classList.remove('active');
+        }
+
+        function setModalSubType(type) {
+            modalSubType = type;
+            const bIndiv = document.getElementById('modal-sub-indiv');
+            const bOrg = document.getElementById('modal-sub-org');
+            const orgFields = document.getElementById('m-fields-org');
+
+            if (type === 'ORGANIZATION') {
+                bIndiv.classList.remove('active');
+                bOrg.classList.add('active');
+                orgFields.style.display = 'block';
+            } else {
+                bOrg.classList.remove('active');
+                bIndiv.classList.add('active');
+                orgFields.style.display = 'none';
+            }
+        }
+
+        async function checkStorageMembershipStatus() {
+            const banner = document.getElementById('storage-status-banner');
+            const profile = window.Auth ? window.Auth.getProfile() : null;
+
+            if (profile && (profile.role === 'STORAGE_MEMBER' || profile.role === 'ADMINISTRATOR' || profile.role === 'GLOBAL_ADMIN')) {
+                banner.style.display = 'flex';
+                document.getElementById('storage-banner-icon').textContent = '🛡️';
+                document.getElementById('storage-banner-title').textContent = 'Storage Member Operations';
+                document.getElementById('storage-banner-desc').textContent = 'You have active storage permissions to manage item deposits, physical custody, and secure handovers.';
+                document.getElementById('storage-banner-action').innerHTML = `
+                    <a href="storage-portal.html" class="btn btn-secondary btn-sm">Open Storage Portal →</a>
+                `;
+                return;
+            }
+
+            try {
+                const app = await apiFetch('/storage/my-application');
+                banner.style.display = 'flex';
+
+                if (app && app.status === 'PENDING') {
+                    document.getElementById('storage-banner-icon').textContent = '⏳';
+                    document.getElementById('storage-banner-title').textContent = 'Storage Application Under Review';
+                    document.getElementById('storage-banner-desc').textContent = 'Your application to become a verified storage drop point has been submitted and is currently under administrative verification.';
+                    document.getElementById('storage-banner-action').innerHTML = `
+                        <span class="badge badge-warning" style="font-size: 0.88rem; padding: 0.4rem 0.85rem;">Status: PENDING REVIEW</span>
+                    `;
+                } else if (app && app.status === 'MORE_INFO_REQUESTED') {
+                    document.getElementById('storage-banner-icon').textContent = '⚠️';
+                    document.getElementById('storage-banner-title').textContent = 'Information Requested for Storage Application';
+                    document.getElementById('storage-banner-desc').textContent = `Admin feedback: "${app.admin_feedback || 'Please update your location details.'}"`;
+                    document.getElementById('storage-banner-action').innerHTML = `
+                        <button onclick="openStorageModal()" class="btn btn-primary btn-sm">Update Application</button>
+                    `;
+                } else if (app && app.status === 'REJECTED') {
+                    document.getElementById('storage-banner-icon').textContent = '❌';
+                    document.getElementById('storage-banner-title').textContent = 'Storage Application Not Approved';
+                    document.getElementById('storage-banner-desc').textContent = app.admin_feedback || 'Application did not meet campus partner criteria.';
+                    document.getElementById('storage-banner-action').innerHTML = `
+                        <button onclick="openStorageModal()" class="btn btn-outline btn-sm">Re-apply</button>
+                    `;
+                } else {
+                    // No application filed yet
+                    document.getElementById('storage-banner-icon').textContent = '🏢';
+                    document.getElementById('storage-banner-title').textContent = 'Become a Verified Storage Member';
+                    document.getElementById('storage-banner-desc').textContent = 'Help your campus community secure lost items by becoming an approved individual or organizational storage drop point.';
+                    document.getElementById('storage-banner-action').innerHTML = `
+                        <button onclick="openStorageModal()" class="btn btn-outline btn-sm">Apply for Storage Membership</button>
+                    `;
+                }
+            } catch (_) {
+                banner.style.display = 'none';
+            }
+        }
+
         async function loadDashboardData() {
             try {
                 const profile = window.Auth ? window.Auth.getProfile() : null;
@@ -128,6 +405,8 @@
                     document.getElementById('user-greeting').textContent = `Welcome, ${profile.full_name}`;
                     document.getElementById('user-meta').textContent = `${profile.email} • Role: ${profile.role} • ${profile.department || 'Campus Member'}`;
                 }
+
+                checkStorageMembershipStatus();
 
                 // Fetch personal reports from FastAPI
                 const res = await apiFetch('/me/reports');
@@ -142,7 +421,7 @@
                 if (items.length === 0) {
                     tbody.innerHTML = `
                         <tr>
-                            <td colspan="8" style="text-align: center; color: var(--color-text-muted); padding: 2.5rem;">
+                            <td colspan="9" style="text-align: center; color: var(--color-text-muted); padding: 2.5rem;">
                                 You haven't submitted any reports yet.<br>
                                 <a href="report-lost.html" class="btn btn-primary btn-sm" style="margin-top: 0.75rem;">Report a Lost Item</a>
                             </td>
@@ -158,6 +437,8 @@
                     const typeBadge = item.report_type === 'LOST' ? 'badge-lost' : 'badge-found';
                     const statusBadge = `badge-${item.status.toLowerCase()}`;
                     const formattedDate = new Date(item.incident_date).toLocaleDateString();
+                    const custodyLabel = (item.custody_status || 'NOT_IN_CUSTODY').replace(/_/g, ' ');
+                    const custodyClass = item.custody_status === 'IN_CUSTODY' ? 'badge-found' : item.custody_status === 'RELEASED' ? 'badge-recovered' : item.custody_status === 'DISPUTED' ? 'badge-closed' : 'badge-open';
 
                     return `
                         <tr>
@@ -167,6 +448,7 @@
                             <td>${item.location_name}</td>
                             <td>${formattedDate}</td>
                             <td><span class="badge ${statusBadge}">${item.status}</span></td>
+                            <td><span class="badge ${custodyClass}" style="font-size:0.75rem;">${custodyLabel}</span></td>
                             <td>
                                 <a href="matches.html?report_id=${item.id}" class="badge ${item.match_count > 0 ? 'badge-found' : 'badge-open'}" style="text-decoration: none; font-size: 0.85rem;" title="View Potential Matches">
                                     🎯 ${item.match_count || 0} match${(item.match_count || 0) === 1 ? '' : 'es'}
@@ -184,17 +466,63 @@
 
                 document.getElementById('stat-recovered').textContent = recoveredCount;
                 document.getElementById('stat-matches').textContent = matchCountTotal;
+                loadMyTickets();
             } catch (err) {
                 console.warn('Dashboard load error:', err.message);
                 document.getElementById('my-reports-body').innerHTML = `
                     <tr>
-                        <td colspan="8" style="text-align: center; color: var(--color-text-muted); padding: 2rem;">
+                        <td colspan="9" style="text-align: center; color: var(--color-text-muted); padding: 2rem;">
                             Unable to load reports. Please ensure you are logged in.
                         </td>
                     </tr>
                 `;
             }
         }
+
+        // ── Support Tickets ──
+        async function loadMyTickets() {
+            try {
+                const data = await apiFetch('/support/my-tickets');
+                const tickets = data || [];
+                const container = document.getElementById('my-tickets-list');
+                if (tickets.length === 0) {
+                    container.innerHTML = '<p style="padding:1rem;text-align:center;color:var(--color-text-muted);">No support tickets yet.</p>';
+                    return;
+                }
+                container.innerHTML = `<table class="table"><thead><tr><th>Subject</th><th>Category</th><th>Status</th><th>Created</th></tr></thead><tbody>${tickets.map(t => {
+                    const statusClass = t.status === 'RESOLVED' ? 'badge-recovered' : t.status === 'IN_PROGRESS' ? 'badge-found' : 'badge-open';
+                    return `<tr><td>${t.subject}</td><td>${t.category || 'GENERAL'}</td><td><span class="badge ${statusClass}">${t.status}</span></td><td>${new Date(t.created_at).toLocaleDateString()}</td></tr>`;
+                }).join('')}</tbody></table>`;
+            } catch(e) {
+                document.getElementById('my-tickets-list').innerHTML = '<p style="color:var(--color-text-muted);">Could not load tickets.</p>';
+            }
+        }
+
+        document.getElementById('support-ticket-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('btn-submit-ticket');
+            try {
+                btn.disabled = true;
+                btn.textContent = 'Submitting...';
+                await apiFetch('/support/tickets', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        subject: document.getElementById('ticket-subject').value.trim(),
+                        category: document.getElementById('ticket-category').value,
+                        description: document.getElementById('ticket-description').value.trim()
+                    })
+                });
+                showToast('Support ticket submitted!', 'success');
+                document.getElementById('support-form-wrap').style.display = 'none';
+                document.getElementById('support-ticket-form').reset();
+                loadMyTickets();
+            } catch(err) {
+                showToast(err.message || 'Failed to submit ticket.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Submit Ticket';
+            }
+        });
 
         document.addEventListener('DOMContentLoaded', () => {
             // Load once auth is ready
@@ -204,6 +532,44 @@
                 });
             }
             loadDashboardData();
+
+            // Wire Modal Submission Form
+            document.getElementById('modal-storage-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const btn = document.getElementById('btn-submit-storage-modal');
+                const isOrg = modalSubType === 'ORGANIZATION';
+
+                const payload = {
+                    membership_type: modalSubType,
+                    organization_type: isOrg ? document.getElementById('m-org-type').value : null,
+                    organization_name: isOrg ? document.getElementById('m-org-name').value.trim() : null,
+                    authorized_representative: isOrg ? document.getElementById('m-org-rep').value.trim() : null,
+                    official_phone: document.getElementById('m-storage-phone').value.trim(),
+                    safe_dropoff_address: document.getElementById('m-storage-address').value.trim(),
+                    operating_hours: document.getElementById('m-storage-hours').value.trim(),
+                    storage_capacity: parseInt(document.getElementById('m-storage-cap').value) || 25,
+                    emergency_contact: document.getElementById('m-storage-emergency').value.trim() || null,
+                    agreement_accepted: document.getElementById('m-agreement-chk').checked,
+                    agreement_version: 'v1.0'
+                };
+
+                try {
+                    btn.disabled = true;
+                    btn.textContent = 'Submitting...';
+                    await apiFetch('/storage/apply', {
+                        method: 'POST',
+                        body: JSON.stringify(payload)
+                    });
+                    showToast('Storage Membership application submitted successfully!', 'success');
+                    closeStorageModal();
+                    checkStorageMembershipStatus();
+                } catch (err) {
+                    showToast(err.message || 'Submission failed.', 'error');
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = 'Submit Application';
+                }
+            });
         });
     </script>
 </body>

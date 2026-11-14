@@ -14,6 +14,9 @@ from app.api.recoveries import router as recoveries_router
 from app.api.chat import router as chat_router
 from app.api.admin import router as admin_router
 from app.api.security import router as security_router
+from app.api.storage import router as storage_router
+from app.api.institutions import router as institutions_router
+from app.api.support import router as support_router
 
 settings = get_settings()
 
@@ -48,6 +51,9 @@ app.include_router(recoveries_router, prefix="/api")
 app.include_router(chat_router, prefix="/api")
 app.include_router(admin_router, prefix="/api")
 app.include_router(security_router, prefix="/api")
+app.include_router(storage_router, prefix="/api")
+app.include_router(institutions_router, prefix="/api")
+app.include_router(support_router, prefix="/api")
 
 
 # ── Root redirect ────────────────────────────────────────────────────

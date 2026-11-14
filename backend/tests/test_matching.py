@@ -156,8 +156,9 @@ class TestMatchingEndpoints:
     @patch("app.core.security._profile_repo.get_by_id")
     @patch("app.services.matching_service.ReportRepository.get_by_id")
     @patch("app.services.matching_service.ReportRepository.list_reports")
+    @patch("app.services.matching_service.ReportRepository.update")
     def test_get_matches_returns_ranked_candidates(
-        self, mock_list, mock_get_repo, mock_get_profile, mock_verify
+        self, mock_update, mock_list, mock_get_repo, mock_get_profile, mock_verify
     ):
         profile = create_user_profile()
         mock_verify.return_value = {"id": str(profile.id), "email": profile.email}

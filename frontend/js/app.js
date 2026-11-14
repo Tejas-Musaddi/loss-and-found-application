@@ -89,18 +89,35 @@ function updateNavbar() {
         const role = profile?.role || 'MEMBER';
         const name = profile?.full_name || 'Member';
         const roleBadgeClass =
-            role === 'ADMINISTRATOR' ? 'badge-admin' : role === 'SECURITY' ? 'badge-security' : 'badge-role';
+            (role === 'ADMINISTRATOR' || role === 'GLOBAL_ADMIN')
+                ? 'badge-admin'
+                : role === 'INSTITUTION_ADMIN'
+                ? 'badge-admin'
+                : role === 'STORAGE_MEMBER'
+                ? 'badge-found'
+                : role === 'SECURITY'
+                ? 'badge-security'
+                : 'badge-role';
 
-        const adminLink = role === 'ADMINISTRATOR' ? `<a href="${p('admin.html')}">Admin</a>` : '';
-        const securityLink = (role === 'SECURITY' || role === 'ADMINISTRATOR') ? `<a href="${p('security.html')}">Security</a>` : '';
+        const adminLink = (role === 'ADMINISTRATOR' || role === 'GLOBAL_ADMIN' || role === 'INSTITUTION_ADMIN')
+            ? `<a href="${p('admin.html')}">Admin Console</a>`
+            : '';
+        const storageLink = (role === 'STORAGE_MEMBER' || role === 'ADMINISTRATOR' || role === 'GLOBAL_ADMIN')
+            ? `<a href="${p('storage-portal.html')}">Storage Portal 🏢</a>`
+            : '';
+        const securityLink = (role === 'SECURITY' || role === 'ADMINISTRATOR' || role === 'GLOBAL_ADMIN')
+            ? `<a href="${p('security.html')}">Security</a>`
+            : '';
 
         nav.innerHTML = `
             <a href="${p('index.html')}">Home</a>
             <a href="${p('dashboard.html')}">Dashboard</a>
+            <a href="${p('drop-points.html')}">Drop Points 📍</a>
             <a href="${p('matches.html')}">Matches</a>
             <a href="${p('chat.html')}">FindMate AI 🤖</a>
             <a href="${p('report-lost.html')}">Report Lost</a>
             <a href="${p('report-found.html')}">Report Found</a>
+            ${storageLink}
             ${adminLink}
             ${securityLink}
             <div class="user-pill">
@@ -123,6 +140,7 @@ function updateNavbar() {
     } else {
         nav.innerHTML = `
             <a href="${p('index.html')}#how-it-works">How It Works</a>
+            <a href="${p('drop-points.html')}">Drop Points 📍</a>
             <a href="${p('auth.html')}?mode=login" class="btn btn-outline">Log In</a>
             <a href="${p('auth.html')}?mode=register" class="btn btn-primary">Register</a>
         `;

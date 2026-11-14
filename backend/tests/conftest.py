@@ -17,10 +17,12 @@ os.environ["SUPABASE_SERVICE_ROLE_KEY"] = "test-service-role-key"
 from app.core.config import get_settings
 get_settings.cache_clear()
 
-# ── Patch supabase.create_client at the library level ────────
-# This must happen before any module imports create_client.
+# ── Patch supabase.create_client and app.core.supabase_client._create ──
 _mock_supabase = patch("supabase.create_client", return_value=MagicMock())
 _mock_supabase.start()
+
+_mock_create = patch("app.core.supabase_client._create", return_value=MagicMock())
+_mock_create.start()
 
 # Also reset the singleton clients
 from app.core.supabase_client import reset_clients

@@ -7,13 +7,21 @@ from datetime import datetime, timezone
 from typing import Any
 from uuid import UUID
 
-from app.models.enums import ItemStatus, ReportType
+from app.models.enums import ItemStatus, ReportType, StorageType, TicketPriority
 from app.models.tables import Profile
+from app.repositories.institution_repository import InstitutionRepository
+from app.repositories.storage_repository import StorageRepository
 from app.schemas.claim import ClaimCreate
+from app.schemas.custody import DepositRequestCreate
 from app.schemas.report import ReportCreate
+from app.schemas.storage import StorageMembershipCreate
+from app.schemas.support import SupportTicketCreate
 from app.services.claim_service import ClaimService
+from app.services.custody_service import CustodyService
 from app.services.matching_service import MatchingService
 from app.services.report_service import ReportService
+from app.services.storage_service import StorageService
+from app.services.support_service import SupportService
 
 # Tool schema definitions for Google Gemini Function Calling
 FINDMATE_TOOL_DECLARATIONS = [
@@ -118,8 +126,70 @@ FINDMATE_TOOL_DECLARATIONS = [
         "parameters": {
             "type": "object",
             "properties": {
-                "topic": {"type": "string", "description": "Topic: reporting, matching, claims, security, handover"},
+                "topic": {"type": "string", "description": "Topic: reporting, matching, claims, security, handover, storage, campus"},
             },
+        },
+    },
+    {
+        "name": "find_nearby_drop_points",
+        "description": "Discover approved and active public drop-off points for safe item deposits.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "query": {"type": "string", "description": "Optional keyword or area search"},
+            },
+        },
+    },
+    {
+        "name": "get_institution_custodian",
+        "description": "Get designated campus lost & found department, room, officer in charge, and deposit instructions for a school/college.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "institution_name_or_id": {"type": "string", "description": "Name or UUID of the school or college"},
+            },
+            "required": ["institution_name_or_id"],
+        },
+    },
+    {
+        "name": "create_deposit_request",
+        "description": "Initiate a request to deposit a found item at an approved storage drop point.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "report_id": {"type": "string", "description": "UUID of the found report"},
+                "storage_location_id": {"type": "string", "description": "UUID of the storage drop point"},
+            },
+            "required": ["report_id", "storage_location_id"],
+        },
+    },
+    {
+        "name": "create_support_ticket",
+        "description": "Submit a complaint, query, or report dispute to the Support Centre.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "category": {"type": "string", "description": "Complaint, Query, Dispute, or Technical"},
+                "subject": {"type": "string", "description": "Short summary of issue"},
+                "description": {"type": "string", "description": "Detailed explanation of problem"},
+                "priority": {"type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "URGENT"], "description": "Priority level"},
+            },
+            "required": ["category", "subject", "description"],
+        },
+    },
+    {
+        "name": "apply_for_storage_membership",
+        "description": "Submit an initial application to become a verified individual or organization storage member.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "membership_type": {"type": "string", "enum": ["INDIVIDUAL", "ORGANIZATION"], "description": "Applicant type"},
+                "organization_name": {"type": "string", "description": "Organization name if applicable"},
+                "safe_dropoff_address": {"type": "string", "description": "Safe physical address for drop-off / custody"},
+                "storage_capacity": {"type": "integer", "description": "Approximate number of items that can be safely held"},
+                "emergency_contact": {"type": "string", "description": "Phone number or backup contact"},
+            },
+            "required": ["membership_type", "safe_dropoff_address"],
         },
     },
 ]
@@ -132,6 +202,11 @@ class FindMateToolExecutor:
         self.report_service = ReportService()
         self.matching_service = MatchingService()
         self.claim_service = ClaimService()
+        self.custody_service = CustodyService()
+        self.storage_service = StorageService()
+        self.support_service = SupportService()
+        self.institution_repo = InstitutionRepository()
+        self.storage_repo = StorageRepository()
 
     def execute_tool(
         self, tool_name: str, arguments: dict[str, Any], current_user: Profile
@@ -283,10 +358,107 @@ class FindMateToolExecutor:
                     "matching": "Our system continuously compares lost and found items based on Category (30%), Text Similarity (30%), Location (20%), Date (15%), and Attributes (5%).",
                     "claims": "If you see your item in the Found catalog, submit a claim with private details. Campus administrators review and approve genuine claims.",
                     "security": "Campus security oversees physical custody of valuable items until verified handovers are completed in person.",
+                    "storage": "Verified storage members securely hold physical items at approved drop points or campus offices until rightful owners claim them.",
+                    "campus": "Items found on campus are routed to designated faculty and office locations for formal custody tracking.",
                 }
                 return {
                     "status": "success",
                     "help": help_texts.get(topic, help_texts["reporting"]),
+                }
+
+            elif tool_name == "find_nearby_drop_points":
+                query = arguments.get("query", "").lower()
+                locs = self.storage_repo.list_public_drop_points(active_only=True)
+                if query:
+                    locs = [l for l in locs if query in l.name.lower() or query in l.address.lower()]
+                return {
+                    "status": "success",
+                    "count": len(locs),
+                    "drop_points": [
+                        {
+                            "id": str(l.id),
+                            "name": l.name,
+                            "address": l.address,
+                            "hours": l.operating_hours,
+                            "available_capacity": max(0, l.max_capacity - l.current_inventory_count),
+                        }
+                        for l in locs[:6]
+                    ],
+                }
+
+            elif tool_name == "get_institution_custodian":
+                target = arguments.get("institution_name_or_id", "").strip().lower()
+                all_insts = self.institution_repo.list_all(active_only=True)
+                matched = None
+                for inst in all_insts:
+                    if target in str(inst.id).lower() or target in inst.name.lower() or (inst.campus_name and target in inst.campus_name.lower()):
+                        matched = inst
+                        break
+                if not matched and all_insts:
+                    matched = all_insts[0]
+
+                if not matched:
+                    return {"status": "error", "message": "No registered institution found matching your request."}
+
+                return {
+                    "status": "success",
+                    "institution_id": str(matched.id),
+                    "name": matched.name,
+                    "campus": matched.campus_name,
+                    "designated_department": matched.designated_department,
+                    "officer_in_charge": matched.responsible_officer_name,
+                    "building_and_room": matched.building_and_room,
+                    "contact_phone": matched.official_phone,
+                    "operating_hours": matched.operating_hours,
+                    "deposit_instructions": matched.deposit_instructions,
+                }
+
+            elif tool_name == "create_deposit_request":
+                req_in = DepositRequestCreate(
+                    report_id=UUID(arguments["report_id"]),
+                    storage_location_id=UUID(arguments["storage_location_id"]),
+                )
+                dep_res = self.custody_service.create_deposit_request(current_user, req_in)
+                return {
+                    "status": "success",
+                    "deposit_request_id": str(dep_res.id),
+                    "deposit_status": dep_res.status.value,
+                    "message": "Deposit request submitted. The storage member has been notified to review and receive the item.",
+                }
+
+            elif tool_name == "create_support_ticket":
+                prio_str = arguments.get("priority", "MEDIUM").upper()
+                prio = TicketPriority(prio_str) if prio_str in TicketPriority._value2member_map_ else TicketPriority.MEDIUM
+                ticket_in = SupportTicketCreate(
+                    category=arguments["category"],
+                    subject=arguments["subject"],
+                    description=arguments["description"],
+                    priority=prio,
+                )
+                ticket_res = self.support_service.create_ticket(current_user, ticket_in)
+                return {
+                    "status": "success",
+                    "ticket_id": str(ticket_res.id),
+                    "ticket_status": ticket_res.status.value,
+                    "message": "Support ticket filed. Our administrative team will review and address your request.",
+                }
+
+            elif tool_name == "apply_for_storage_membership":
+                m_type = StorageType(arguments.get("membership_type", "INDIVIDUAL").upper())
+                app_in = StorageMembershipCreate(
+                    membership_type=m_type,
+                    organization_name=arguments.get("organization_name"),
+                    safe_dropoff_address=arguments["safe_dropoff_address"],
+                    storage_capacity=arguments.get("storage_capacity", 20),
+                    emergency_contact=arguments.get("emergency_contact"),
+                    agreement_accepted=True,
+                )
+                app_res = self.storage_service.apply_for_membership(current_user, app_in)
+                return {
+                    "status": "success",
+                    "application_id": str(app_res.id),
+                    "status": app_res.status.value,
+                    "message": "Storage membership application submitted successfully. An administrator will verify your details before activation.",
                 }
 
             else:

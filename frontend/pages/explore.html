@@ -273,7 +273,10 @@
                         <div class="report-card">
                             <div class="report-card-header">
                                 <span class="badge ${typeBadge}">${item.report_type}</span>
-                                <span class="badge ${statusBadge}">${item.status}</span>
+                                <div style="display:flex;gap:0.35rem;">
+                                    <span class="badge ${statusBadge}">${item.status}</span>
+                                    ${item.custody_status && item.custody_status !== 'NOT_IN_CUSTODY' ? `<span class="badge ${item.custody_status === 'IN_CUSTODY' ? 'badge-found' : item.custody_status === 'RELEASED' ? 'badge-recovered' : 'badge-closed'}" style="font-size:0.7rem;">${item.custody_status.replace(/_/g,' ')}</span>` : ''}
+                                </div>
                             </div>
                             <h3 class="report-card-title">${item.title}</h3>
                             <div class="report-card-meta">
@@ -281,6 +284,7 @@
                                 <div>📍 <strong>Location:</strong> ${item.location_name}</div>
                                 <div>📅 <strong>Date:</strong> ${formattedDate}</div>
                                 ${item.color ? `<div>🎨 <strong>Colour:</strong> ${item.color}</div>` : ''}
+                                ${item.deposit_status && item.deposit_status !== 'NOT_IN_CUSTODY' ? `<div>📦 <strong>Deposit:</strong> ${item.deposit_status.replace(/_/g,' ')}</div>` : ''}
                             </div>
                             <p class="report-card-desc">${item.description}</p>
                             <div class="report-card-footer">

@@ -2,7 +2,8 @@
 Service managing the Claim submission and Administrative Verification workflow.
 """
 
-from datetime import datetime, timezone
+import secrets
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 from uuid import UUID
 from fastapi import HTTPException, status
@@ -111,11 +112,16 @@ class ClaimService:
         admin_user: Profile,
         decision: ClaimDecisionRequest,
     ) -> ClaimDetailResponse:
-        """Approve or reject a claim. Enforced strictly for ADMINISTRATOR role."""
-        if admin_user.role != UserRole.ADMINISTRATOR:
+        """Approve or reject a claim. Enforced for ADMINISTRATOR, GLOBAL_ADMIN, and INSTITUTION_ADMIN."""
+        allowed_admin_roles = (
+            UserRole.ADMINISTRATOR,
+            UserRole.GLOBAL_ADMIN,
+            UserRole.INSTITUTION_ADMIN,
+        )
+        if admin_user.role not in allowed_admin_roles:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail="Only Administrators can approve or reject claims.",
+                detail="Only authorized Administrators can approve or reject claims.",
             )
 
         claim = self.claim_repo.get_by_id(claim_id)
@@ -139,12 +145,14 @@ class ClaimService:
             "review_notes": decision.review_notes,
         }
 
-        updated = self.claim_repo.update(claim_id, update_data)
-
-        # If claim approved, update the report status to CLAIMED
+        # If claim approved, generate secure pickup OTP and update report status
         if decision.status == ClaimStatus.APPROVED:
+            otp_code = str(secrets.randbelow(900000) + 100000)
+            update_data["pickup_otp_code"] = otp_code
+            update_data["pickup_otp_expires_at"] = (now + timedelta(days=7)).isoformat()
             self.report_repo.update(claim.report_id, {"status": ItemStatus.CLAIMED.value})
 
+        updated = self.claim_repo.update(claim_id, update_data)
         return ClaimDetailResponse.model_validate(updated)
 
     def withdraw_claim(
