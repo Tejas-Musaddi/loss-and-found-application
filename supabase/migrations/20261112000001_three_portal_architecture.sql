@@ -355,11 +355,13 @@ RETURNS BOOLEAN AS $$
 $$ LANGUAGE sql STABLE SECURITY DEFINER;
 
 -- Institutions Policies
+DROP POLICY IF EXISTS "Allow public read active institutions" ON public.institutions;
 CREATE POLICY "Allow public read active institutions"
     ON public.institutions FOR SELECT
     TO authenticated
     USING (is_active = true);
 
+DROP POLICY IF EXISTS "Allow admin manage institutions" ON public.institutions;
 CREATE POLICY "Allow admin manage institutions"
     ON public.institutions FOR ALL
     TO authenticated
@@ -367,11 +369,13 @@ CREATE POLICY "Allow admin manage institutions"
     WITH CHECK (public.is_any_admin());
 
 -- Partner Agreements Policies
+DROP POLICY IF EXISTS "Allow authenticated read agreements" ON public.partner_agreements;
 CREATE POLICY "Allow authenticated read agreements"
     ON public.partner_agreements FOR SELECT
     TO authenticated
     USING (is_active = true);
 
+DROP POLICY IF EXISTS "Allow admin manage agreements" ON public.partner_agreements;
 CREATE POLICY "Allow admin manage agreements"
     ON public.partner_agreements FOR ALL
     TO authenticated
@@ -379,16 +383,19 @@ CREATE POLICY "Allow admin manage agreements"
     WITH CHECK (public.is_any_admin());
 
 -- Storage Memberships Policies
+DROP POLICY IF EXISTS "Allow users view own membership application" ON public.storage_memberships;
 CREATE POLICY "Allow users view own membership application"
     ON public.storage_memberships FOR SELECT
     TO authenticated
     USING (user_id = auth.uid() OR public.is_any_admin());
 
+DROP POLICY IF EXISTS "Allow users create membership application" ON public.storage_memberships;
 CREATE POLICY "Allow users create membership application"
     ON public.storage_memberships FOR INSERT
     TO authenticated
     WITH CHECK (user_id = auth.uid());
 
+DROP POLICY IF EXISTS "Allow admin update storage memberships" ON public.storage_memberships;
 CREATE POLICY "Allow admin update storage memberships"
     ON public.storage_memberships FOR UPDATE
     TO authenticated
@@ -396,6 +403,7 @@ CREATE POLICY "Allow admin update storage memberships"
     WITH CHECK (public.is_any_admin());
 
 -- Storage Locations Policies (Privacy-Preserving: safe public drop points exposed, private residential hidden)
+DROP POLICY IF EXISTS "Allow read active public drop points or assigned locations" ON public.storage_locations;
 CREATE POLICY "Allow read active public drop points or assigned locations"
     ON public.storage_locations FOR SELECT
     TO authenticated
@@ -405,6 +413,7 @@ CREATE POLICY "Allow read active public drop points or assigned locations"
         OR public.is_any_admin()
     );
 
+DROP POLICY IF EXISTS "Allow admin manage storage locations" ON public.storage_locations;
 CREATE POLICY "Allow admin manage storage locations"
     ON public.storage_locations FOR ALL
     TO authenticated
@@ -412,6 +421,7 @@ CREATE POLICY "Allow admin manage storage locations"
     WITH CHECK (public.is_any_admin());
 
 -- Deposit Requests Policies
+DROP POLICY IF EXISTS "Allow view deposit requests" ON public.deposit_requests;
 CREATE POLICY "Allow view deposit requests"
     ON public.deposit_requests FOR SELECT
     TO authenticated
@@ -425,11 +435,13 @@ CREATE POLICY "Allow view deposit requests"
         OR public.is_any_admin()
     );
 
+DROP POLICY IF EXISTS "Allow create deposit request" ON public.deposit_requests;
 CREATE POLICY "Allow create deposit request"
     ON public.deposit_requests FOR INSERT
     TO authenticated
     WITH CHECK (depositor_id = auth.uid());
 
+DROP POLICY IF EXISTS "Allow update deposit request" ON public.deposit_requests;
 CREATE POLICY "Allow update deposit request"
     ON public.deposit_requests FOR UPDATE
     TO authenticated
@@ -443,6 +455,7 @@ CREATE POLICY "Allow update deposit request"
     );
 
 -- Item Custody Policies
+DROP POLICY IF EXISTS "Allow view custody records" ON public.item_custody;
 CREATE POLICY "Allow view custody records"
     ON public.item_custody FOR SELECT
     TO authenticated
@@ -455,6 +468,7 @@ CREATE POLICY "Allow view custody records"
         OR public.is_any_admin()
     );
 
+DROP POLICY IF EXISTS "Allow storage member manage item custody" ON public.item_custody;
 CREATE POLICY "Allow storage member manage item custody"
     ON public.item_custody FOR ALL
     TO authenticated
@@ -462,6 +476,7 @@ CREATE POLICY "Allow storage member manage item custody"
     WITH CHECK (custodian_id = auth.uid() OR public.is_any_admin());
 
 -- Handover Records Policies
+DROP POLICY IF EXISTS "Allow view handover records" ON public.handover_records;
 CREATE POLICY "Allow view handover records"
     ON public.handover_records FOR SELECT
     TO authenticated
@@ -471,22 +486,26 @@ CREATE POLICY "Allow view handover records"
         OR public.is_any_admin()
     );
 
+DROP POLICY IF EXISTS "Allow authorized release handover record" ON public.handover_records;
 CREATE POLICY "Allow authorized release handover record"
     ON public.handover_records FOR INSERT
     TO authenticated
     WITH CHECK (released_by_id = auth.uid() OR public.is_any_admin());
 
 -- Support Tickets Policies
+DROP POLICY IF EXISTS "Allow users view own tickets" ON public.support_tickets;
 CREATE POLICY "Allow users view own tickets"
     ON public.support_tickets FOR SELECT
     TO authenticated
     USING (user_id = auth.uid() OR public.is_any_admin());
 
+DROP POLICY IF EXISTS "Allow users submit support tickets" ON public.support_tickets;
 CREATE POLICY "Allow users submit support tickets"
     ON public.support_tickets FOR INSERT
     TO authenticated
     WITH CHECK (user_id = auth.uid());
 
+DROP POLICY IF EXISTS "Allow admin manage support tickets" ON public.support_tickets;
 CREATE POLICY "Allow admin manage support tickets"
     ON public.support_tickets FOR UPDATE
     TO authenticated
