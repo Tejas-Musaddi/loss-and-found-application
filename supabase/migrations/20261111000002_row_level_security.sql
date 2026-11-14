@@ -19,7 +19,7 @@ CREATE OR REPLACE FUNCTION public.is_admin()
 RETURNS BOOLEAN AS $$
     SELECT EXISTS (
         SELECT 1 FROM public.profiles 
-        WHERE id = auth.uid() AND role = 'ADMINISTRATOR'
+        WHERE id = auth.uid() AND role::text = 'ADMINISTRATOR'
     );
 $$ LANGUAGE sql STABLE SECURITY DEFINER;
 
@@ -28,7 +28,7 @@ CREATE OR REPLACE FUNCTION public.is_security()
 RETURNS BOOLEAN AS $$
     SELECT EXISTS (
         SELECT 1 FROM public.profiles 
-        WHERE id = auth.uid() AND role = 'SECURITY'
+        WHERE id = auth.uid() AND role::text = 'SECURITY'
     );
 $$ LANGUAGE sql STABLE SECURITY DEFINER;
 
@@ -37,7 +37,7 @@ CREATE OR REPLACE FUNCTION public.is_admin_or_security()
 RETURNS BOOLEAN AS $$
     SELECT EXISTS (
         SELECT 1 FROM public.profiles 
-        WHERE id = auth.uid() AND role IN ('ADMINISTRATOR', 'SECURITY')
+        WHERE id = auth.uid() AND role::text IN ('ADMINISTRATOR', 'SECURITY')
     );
 $$ LANGUAGE sql STABLE SECURITY DEFINER;
 
@@ -66,12 +66,14 @@ ALTER TABLE public.match_feedback ENABLE ROW LEVEL SECURITY;
 -- ============================================================================
 
 -- Any authenticated user can view active communities
+DROP POLICY IF EXISTS "Allow authenticated read active communities" ON public.communities;
 CREATE POLICY "Allow authenticated read active communities"
     ON public.communities FOR SELECT
     TO authenticated
     USING (is_active = true);
 
 -- Only administrators can modify communities
+DROP POLICY IF EXISTS "Allow admin manage communities" ON public.communities;
 CREATE POLICY "Allow admin manage communities"
     ON public.communities FOR ALL
     TO authenticated
@@ -83,6 +85,7 @@ CREATE POLICY "Allow admin manage communities"
 -- ============================================================================
 
 -- Users can view profiles in the same community (needed for displaying reporter/claimant names)
+DROP POLICY IF EXISTS "Allow view profiles in same community" ON public.profiles;
 CREATE POLICY "Allow view profiles in same community"
     ON public.profiles FOR SELECT
     TO authenticated
@@ -93,6 +96,7 @@ CREATE POLICY "Allow view profiles in same community"
     );
 
 -- Users can update only their own profile (cannot escalate their own role or verified status)
+DROP POLICY IF EXISTS "Allow user update own profile" ON public.profiles;
 CREATE POLICY "Allow user update own profile"
     ON public.profiles FOR UPDATE
     TO authenticated
@@ -105,6 +109,7 @@ CREATE POLICY "Allow user update own profile"
     );
 
 -- Admins can update any profile within their community
+DROP POLICY IF EXISTS "Allow admin manage profiles in community" ON public.profiles;
 CREATE POLICY "Allow admin manage profiles in community"
     ON public.profiles FOR UPDATE
     TO authenticated
@@ -122,6 +127,7 @@ CREATE POLICY "Allow admin manage profiles in community"
 -- ============================================================================
 
 -- Users can view reports belonging to their community
+DROP POLICY IF EXISTS "Allow view reports in same community" ON public.item_reports;
 CREATE POLICY "Allow view reports in same community"
     ON public.item_reports FOR SELECT
     TO authenticated
@@ -131,6 +137,7 @@ CREATE POLICY "Allow view reports in same community"
     );
 
 -- Members can insert reports into their own community
+DROP POLICY IF EXISTS "Allow insert own report" ON public.item_reports;
 CREATE POLICY "Allow insert own report"
     ON public.item_reports FOR INSERT
     TO authenticated
@@ -140,6 +147,7 @@ CREATE POLICY "Allow insert own report"
     );
 
 -- Reporters can update their own open report, or Admins can update any report
+DROP POLICY IF EXISTS "Allow update own open report or admin update" ON public.item_reports;
 CREATE POLICY "Allow update own open report or admin update"
     ON public.item_reports FOR UPDATE
     TO authenticated
@@ -155,6 +163,7 @@ CREATE POLICY "Allow update own open report or admin update"
     );
 
 -- Only Admins can hard-delete reports
+DROP POLICY IF EXISTS "Allow admin delete reports" ON public.item_reports;
 CREATE POLICY "Allow admin delete reports"
     ON public.item_reports FOR DELETE
     TO authenticated
@@ -165,6 +174,7 @@ CREATE POLICY "Allow admin delete reports"
 -- ============================================================================
 
 -- Claimants can view their own claims; Reporters can view claims on their found items; Admins/Security can view all
+DROP POLICY IF EXISTS "Allow view claims" ON public.claims;
 CREATE POLICY "Allow view claims"
     ON public.claims FOR SELECT
     TO authenticated
@@ -179,6 +189,7 @@ CREATE POLICY "Allow view claims"
     );
 
 -- Members can submit claims on reports
+DROP POLICY IF EXISTS "Allow submit claim" ON public.claims;
 CREATE POLICY "Allow submit claim"
     ON public.claims FOR INSERT
     TO authenticated
@@ -188,6 +199,7 @@ CREATE POLICY "Allow submit claim"
     );
 
 -- Claimants can withdraw their own claims; Admins can update claim status (approve/reject)
+DROP POLICY IF EXISTS "Allow update claims" ON public.claims;
 CREATE POLICY "Allow update claims"
     ON public.claims FOR UPDATE
     TO authenticated
@@ -205,6 +217,7 @@ CREATE POLICY "Allow update claims"
 -- ============================================================================
 
 -- Security, Admins, and the recipient can view recovery records
+DROP POLICY IF EXISTS "Allow view recoveries" ON public.recoveries;
 CREATE POLICY "Allow view recoveries"
     ON public.recoveries FOR SELECT
     TO authenticated
@@ -214,6 +227,7 @@ CREATE POLICY "Allow view recoveries"
     );
 
 -- Only Security or Admins can record handovers
+DROP POLICY IF EXISTS "Allow security and admin insert recoveries" ON public.recoveries;
 CREATE POLICY "Allow security and admin insert recoveries"
     ON public.recoveries FOR INSERT
     TO authenticated
@@ -223,6 +237,7 @@ CREATE POLICY "Allow security and admin insert recoveries"
     );
 
 -- Only Security or Admins can update recoveries
+DROP POLICY IF EXISTS "Allow security and admin update recoveries" ON public.recoveries;
 CREATE POLICY "Allow security and admin update recoveries"
     ON public.recoveries FOR UPDATE
     TO authenticated
@@ -233,6 +248,7 @@ CREATE POLICY "Allow security and admin update recoveries"
 -- POLICIES: notifications
 -- ============================================================================
 
+DROP POLICY IF EXISTS "Allow user manage own notifications" ON public.notifications;
 CREATE POLICY "Allow user manage own notifications"
     ON public.notifications FOR ALL
     TO authenticated
@@ -243,12 +259,14 @@ CREATE POLICY "Allow user manage own notifications"
 -- POLICIES: chat_sessions & chat_messages
 -- ============================================================================
 
+DROP POLICY IF EXISTS "Allow user manage own chat sessions" ON public.chat_sessions;
 CREATE POLICY "Allow user manage own chat sessions"
     ON public.chat_sessions FOR ALL
     TO authenticated
     USING (user_id = auth.uid())
     WITH CHECK (user_id = auth.uid());
 
+DROP POLICY IF EXISTS "Allow user manage own chat messages" ON public.chat_messages;
 CREATE POLICY "Allow user manage own chat messages"
     ON public.chat_messages FOR ALL
     TO authenticated
@@ -272,12 +290,14 @@ CREATE POLICY "Allow user manage own chat messages"
 -- ============================================================================
 
 -- Only administrators can view audit logs
+DROP POLICY IF EXISTS "Allow admin view audit logs" ON public.audit_logs;
 CREATE POLICY "Allow admin view audit logs"
     ON public.audit_logs FOR SELECT
     TO authenticated
     USING (public.is_admin());
 
 -- Backend service role inserts audit logs, or users can insert logs of their own actions
+DROP POLICY IF EXISTS "Allow insert audit logs" ON public.audit_logs;
 CREATE POLICY "Allow insert audit logs"
     ON public.audit_logs FOR INSERT
     TO authenticated
@@ -287,6 +307,7 @@ CREATE POLICY "Allow insert audit logs"
 -- POLICIES: match_feedback
 -- ============================================================================
 
+DROP POLICY IF EXISTS "Allow user manage own feedback" ON public.match_feedback;
 CREATE POLICY "Allow user manage own feedback"
     ON public.match_feedback FOR ALL
     TO authenticated

@@ -341,7 +341,7 @@ CREATE OR REPLACE FUNCTION public.is_any_admin()
 RETURNS BOOLEAN AS $$
     SELECT EXISTS (
         SELECT 1 FROM public.profiles
-        WHERE id = auth.uid() AND role IN ('ADMINISTRATOR', 'GLOBAL_ADMIN', 'INSTITUTION_ADMIN')
+        WHERE id = auth.uid() AND role::text IN ('ADMINISTRATOR', 'GLOBAL_ADMIN', 'INSTITUTION_ADMIN')
     );
 $$ LANGUAGE sql STABLE SECURITY DEFINER;
 
@@ -350,7 +350,7 @@ CREATE OR REPLACE FUNCTION public.is_storage_member()
 RETURNS BOOLEAN AS $$
     SELECT EXISTS (
         SELECT 1 FROM public.profiles
-        WHERE id = auth.uid() AND role IN ('STORAGE_MEMBER', 'ADMINISTRATOR', 'GLOBAL_ADMIN')
+        WHERE id = auth.uid() AND role::text IN ('STORAGE_MEMBER', 'ADMINISTRATOR', 'GLOBAL_ADMIN')
     );
 $$ LANGUAGE sql STABLE SECURITY DEFINER;
 
