@@ -9,13 +9,19 @@
 <body>
     <header class="header">
         <div class="container">
-            <a href="index.html" class="logo">
-                <span>🔍</span> Lost &amp; Found
-            </a>
+            <div class="header-left">
+                <button id="btn-sidebar-toggle" class="sidebar-toggle-btn" aria-label="Open Navigation Menu" title="Open Menu">
+                    <span class="bar"></span>
+                    <span class="bar"></span>
+                    <span class="bar"></span>
+                </button>
+                <a href="index.html" class="logo">
+                    <span>🔍</span> Lost &amp; Found
+                </a>
+            </div>
             <nav class="nav">
-                <a href="#how-it-works">How It Works</a>
-                <a href="pages/auth.html?mode=login" class="btn btn-outline">Log In</a>
-                <a href="pages/auth.html?mode=register" class="btn btn-primary">Register</a>
+                <a href="pages/auth.html?mode=login" class="btn btn-outline btn-sm">Log In</a>
+                <a href="pages/auth.html?mode=register" class="btn btn-primary btn-sm">Register</a>
             </nav>
         </div>
     </header>

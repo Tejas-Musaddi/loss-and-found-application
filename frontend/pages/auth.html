@@ -22,6 +22,13 @@
             margin-bottom: -2px;
             transition: all 0.2s;
         }
+        button.auth-tab {
+            border: 0;
+            border-bottom: 2px solid transparent;
+            background: transparent;
+            font-family: inherit;
+            font-size: inherit;
+        }
         .auth-tab.active {
             color: var(--color-primary);
             border-bottom-color: var(--color-primary);
@@ -104,16 +111,48 @@
             border-radius: var(--radius-sm);
             margin-top: 0.35rem;
         }
+        .auth-feedback {
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius);
+            padding: 0.75rem 1rem;
+            margin-bottom: 1.25rem;
+            line-height: 1.5;
+        }
+        .auth-feedback[hidden] {
+            display: none;
+        }
+        .auth-feedback.error {
+            color: #991b1b;
+            background: #fef2f2;
+            border-color: #fecaca;
+        }
+        .auth-feedback.success {
+            color: #166534;
+            background: #f0fdf4;
+            border-color: #bbf7d0;
+        }
+        .auth-feedback.info {
+            color: #1e40af;
+            background: #eff6ff;
+            border-color: #bfdbfe;
+        }
     </style>
 </head>
 <body>
     <header class="header">
         <div class="container">
-            <a href="../index.html" class="logo">
-                <span>🔍</span> Lost &amp; Found
-            </a>
+            <div class="header-left">
+                <button id="btn-sidebar-toggle" class="sidebar-toggle-btn" aria-label="Open Navigation Menu" title="Open Menu">
+                    <span class="bar"></span>
+                    <span class="bar"></span>
+                    <span class="bar"></span>
+                </button>
+                <a href="../index.html" class="logo">
+                    <span>🔍</span> Lost &amp; Found
+                </a>
+            </div>
             <nav class="nav">
-                <a href="../index.html">Home</a>
+                <!-- Dynamically populated -->
             </nav>
         </div>
     </header>
@@ -121,13 +160,14 @@
     <main class="container" style="max-width: 680px; padding: 2rem 1.5rem;">
         <div class="form-card">
             <div class="auth-tabs">
-                <div class="auth-tab active" id="tab-login" onclick="switchAuthTab('login')">
+                <button type="button" class="auth-tab active" id="tab-login" onclick="switchAuthTab('login')">
                     Log In
-                </div>
-                <div class="auth-tab" id="tab-register" onclick="switchAuthTab('register')">
+                </button>
+                <button type="button" class="auth-tab" id="tab-register" onclick="switchAuthTab('register')">
                     Create Account
-                </div>
+                </button>
             </div>
+            <div id="auth-feedback" class="auth-feedback" role="status" aria-live="polite" hidden></div>
 
             <!-- LOGIN PANEL -->
             <div class="auth-panel active" id="panel-login">
@@ -159,10 +199,44 @@
                         >
                     </div>
 
+                    <div style="text-align: right; margin: -0.5rem 0 1rem;">
+                        <button type="button" id="btn-forgot-password" style="padding: 0; border: 0; background: none; color: var(--color-primary); font: inherit; text-decoration: underline; cursor: pointer;">
+                            Forgot password?
+                        </button>
+                    </div>
+
                     <button type="submit" id="btn-submit-login" class="btn btn-primary" style="width: 100%;">
                         Log In
                     </button>
                 </form>
+            </div>
+
+            <div class="auth-panel" id="panel-reset">
+                <div class="form-header">
+                    <h1 id="reset-heading">Reset your password</h1>
+                    <p id="reset-description">Enter your account email and we’ll send you a secure password reset link.</p>
+                </div>
+                <form id="reset-request-form">
+                    <div class="form-group">
+                        <label class="form-label" for="reset-email">Email Address <span class="required">*</span></label>
+                        <input type="email" id="reset-email" class="form-control" autocomplete="email" required>
+                    </div>
+                    <button type="submit" id="btn-submit-reset-request" class="btn btn-primary" style="width: 100%;">
+                        Send Reset Link
+                    </button>
+                </form>
+                <form id="reset-password-form" hidden>
+                    <div class="form-group">
+                        <label class="form-label" for="new-password">New Password <span class="required">*</span></label>
+                        <input type="password" id="new-password" class="form-control" minlength="6" autocomplete="new-password" required>
+                    </div>
+                    <button type="submit" id="btn-submit-new-password" class="btn btn-primary" style="width: 100%;">
+                        Save New Password
+                    </button>
+                </form>
+                <button type="button" class="btn btn-outline" style="width: 100%; margin-top: 0.75rem;" onclick="switchAuthTab('login')">
+                    Back to Log In
+                </button>
             </div>
 
             <!-- REGISTER PANEL -->
@@ -430,11 +504,35 @@
         let selectedRegType = 'regular'; // 'regular' or 'storage'
         let selectedStorageSubType = 'INDIVIDUAL'; // 'INDIVIDUAL' or 'ORGANIZATION'
 
+        function setAuthFeedback(message, type = 'info') {
+            const feedback = document.getElementById('auth-feedback');
+            feedback.textContent = message;
+            feedback.className = `auth-feedback ${type}`;
+            feedback.hidden = !message;
+        }
+
+        function authErrorMessage(error) {
+            const code = error?.code || error?.name;
+            const messages = {
+                invalid_credentials: 'The email or password is incorrect. Check both fields and try again.',
+                email_not_confirmed: 'Please confirm your email using the link we sent before signing in.',
+                user_already_exists: 'An account already exists for this email. Try logging in or use Forgot password.',
+                weak_password: 'Your password is too weak. Choose a longer password with a mix of characters.',
+                over_email_send_rate_limit: 'Too many email requests. Please wait a few minutes and try again.',
+                AuthRetryableFetchError: 'Could not reach the authentication service. Check your internet connection and try again.',
+            };
+            return messages[code] || error?.message || 'The request could not be completed. Please try again.';
+        }
+
         function switchAuthTab(mode) {
             const loginTab = document.getElementById('tab-login');
             const regTab = document.getElementById('tab-register');
             const loginPanel = document.getElementById('panel-login');
             const regPanel = document.getElementById('panel-register');
+            const resetPanel = document.getElementById('panel-reset');
+            document.querySelector('.auth-tabs').hidden = false;
+            resetPanel.classList.remove('active');
+            setAuthFeedback('');
 
             if (mode === 'register') {
                 loginTab.classList.remove('active');
@@ -447,6 +545,13 @@
                 regPanel.classList.remove('active');
                 loginPanel.classList.add('active');
             }
+        }
+
+        function showResetPanel() {
+            document.querySelector('.auth-tabs').hidden = true;
+            document.querySelectorAll('.auth-panel').forEach((panel) => panel.classList.remove('active'));
+            document.getElementById('panel-reset').classList.add('active');
+            setAuthFeedback('');
         }
 
         function selectRegType(type) {
@@ -501,6 +606,11 @@
         }
 
         document.addEventListener('DOMContentLoaded', async () => {
+            try {
+                await window.Auth.init();
+            } catch (err) {
+                setAuthFeedback(authErrorMessage(err), 'error');
+            }
             const params = new URLSearchParams(window.location.search);
             if (params.get('mode') === 'register') {
                 switchAuthTab('register');
@@ -508,14 +618,20 @@
                     selectRegType('storage');
                 }
             }
-
-            // Fetch agreement text dynamically from API
-            try {
-                const ag = await apiFetch('/storage/agreement');
-                if (ag && ag.agreement_text) {
-                    document.getElementById('agreement-text-box').textContent = ag.agreement_text;
+            if (params.get('mode') === 'reset') {
+                showResetPanel();
+                if (window.Auth.isAuthenticated()) {
+                    document.getElementById('reset-request-form').hidden = true;
+                    document.getElementById('reset-password-form').hidden = false;
+                    document.getElementById('reset-heading').textContent = 'Choose a new password';
+                    document.getElementById('reset-description').textContent = 'Enter a new password for your account.';
                 }
-            } catch (_) {}
+            }
+
+            document.getElementById('btn-forgot-password').addEventListener('click', () => {
+                document.getElementById('reset-email').value = document.getElementById('login-email').value.trim();
+                showResetPanel();
+            });
 
             // Wire Login Form
             document.getElementById('login-form').addEventListener('submit', async (e) => {
@@ -528,15 +644,50 @@
                     btn.disabled = true;
                     btn.textContent = 'Signing in...';
                     await window.Auth.login(email, password);
-                    showToast('Welcome back! Logged in successfully.', 'success');
+                    setAuthFeedback('Welcome back! You are signed in.', 'success');
                     setTimeout(() => {
                         window.location.href = 'dashboard.html';
                     }, 600);
                 } catch (err) {
-                    showToast(err.message || 'Login failed. Please check credentials.', 'error');
+                    setAuthFeedback(authErrorMessage(err), 'error');
                 } finally {
                     btn.disabled = false;
                     btn.textContent = 'Log In';
+                }
+            });
+
+            document.getElementById('reset-request-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const btn = document.getElementById('btn-submit-reset-request');
+                btn.disabled = true;
+                btn.textContent = 'Sending...';
+                try {
+                    await window.Auth.sendPasswordResetEmail(document.getElementById('reset-email').value.trim());
+                    setAuthFeedback('If an account exists for that email, a password reset link has been sent. Check your inbox and spam folder.', 'success');
+                } catch (err) {
+                    setAuthFeedback(authErrorMessage(err), 'error');
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = 'Send Reset Link';
+                }
+            });
+
+            document.getElementById('reset-password-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const btn = document.getElementById('btn-submit-new-password');
+                btn.disabled = true;
+                btn.textContent = 'Saving...';
+                try {
+                    await window.Auth.updatePassword(document.getElementById('new-password').value);
+                    setAuthFeedback('Your password has been updated. You can now continue to your account.', 'success');
+                    setTimeout(() => {
+                        window.location.href = 'dashboard.html';
+                    }, 900);
+                } catch (err) {
+                    setAuthFeedback(authErrorMessage(err), 'error');
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = 'Save New Password';
                 }
             });
 
@@ -571,6 +722,14 @@
                     // Step 1: Register in Supabase Auth
                     const regRes = await window.Auth.register(email, password, name, id, dept);
 
+                    if (!regRes.session) {
+                        const nextStep = selectedRegType === 'storage'
+                            ? ' Your storage application was not submitted yet; confirm your email and then log in to continue.'
+                            : '';
+                        setAuthFeedback(`Your account was created. Check your email and confirm the address before logging in. If you do not see the message, check your spam folder.${nextStep}`, 'success');
+                        return;
+                    }
+
                     // Step 2: If Storage Member Applicant, submit application
                     if (selectedRegType === 'storage') {
                         btn.textContent = 'Submitting storage application...';
@@ -600,12 +759,13 @@
                                 method: 'POST',
                                 body: JSON.stringify(applicationPayload)
                             });
-                            showToast('Storage Member application submitted! Awaiting admin review.', 'success');
                         } catch (appErr) {
-                            console.warn('Storage application post-registration error:', appErr);
+                            setAuthFeedback(`Your account was created, but the storage application was not submitted. ${authErrorMessage(appErr)}`, 'error');
+                            return;
                         }
+                        setAuthFeedback('Account created and storage application submitted. It is awaiting administrator review.', 'success');
                     } else {
-                        showToast('Account created successfully!', 'success');
+                        setAuthFeedback('Account created successfully.', 'success');
                     }
 
                     setTimeout(() => {
@@ -613,12 +773,18 @@
                     }, 1200);
 
                 } catch (err) {
-                    showToast(err.message || 'Registration failed.', 'error');
+                    setAuthFeedback(authErrorMessage(err), 'error');
                 } finally {
                     btn.disabled = false;
                     btn.textContent = selectedRegType === 'storage' ? 'Submit Application & Create Account' : 'Create Account';
                 }
             });
+
+            apiFetch('/storage/agreement').then((ag) => {
+                if (ag && ag.agreement_text) {
+                    document.getElementById('agreement-text-box').textContent = ag.agreement_text;
+                }
+            }).catch((err) => console.warn('Could not load the latest storage agreement:', err.message));
         });
     </script>
 </body>

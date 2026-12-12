@@ -70,7 +70,7 @@ A production-ready, secure, and intelligent Lost & Found management platform eng
 ## Platform Pages & Interfaces
 
 1. [Landing Page (`frontend/index.html`)](file:///c:/Users/tejas%20musaddi/Desktop/community%20project/frontend/index.html): Hero search, live counter stats, interactive how-it-works, recent campus listings.
-2. [Authentication (`frontend/pages/auth.html`)](file:///c:/Users/tejas%20musaddi/Desktop/community%20project/frontend/pages/auth.html): Tabbed interface for Login and Registration with student ID validation.
+2. [Authentication (`frontend/pages/auth.html`)](file:///c:/Users/tejas%20musaddi/Desktop/community%20project/frontend/pages/auth.html): Login, account registration, email-confirmation guidance, visible authentication errors, and password recovery.
 3. [Member Dashboard (`frontend/pages/dashboard.html`)](file:///c:/Users/tejas%20musaddi/Desktop/community%20project/frontend/pages/dashboard.html): Overview of personal active reports, claims status, and quick-action shortcuts.
 4. [Report Lost Item (`frontend/pages/report-lost.html`)](file:///c:/Users/tejas%20musaddi/Desktop/community%20project/frontend/pages/report-lost.html): Detailed report submission with private proof disclosure guidance.
 5. [Report Found Item (`frontend/pages/report-found.html`)](file:///c:/Users/tejas%20musaddi/Desktop/community%20project/frontend/pages/report-found.html): Found item logging with custody drop-off location selection.

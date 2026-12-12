@@ -12,6 +12,7 @@ const Auth = {
     _supabase: null,
     _session: null,
     _profile: null,
+    _initPromise: null,
 
     /**
      * Restore cached session and profile from localStorage synchronously
@@ -42,44 +43,69 @@ const Auth = {
     async init() {
         this._hydrateFromStorage();
 
+        if (this._initPromise) {
+            return this._initPromise;
+        }
+        if (this._supabase) {
+            return;
+        }
+
         if (window.supabase && CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY) {
             this._supabase = window.supabase.createClient(
                 CONFIG.SUPABASE_URL,
                 CONFIG.SUPABASE_ANON_KEY
             );
 
-            // Listen for auth state changes from Supabase
-            this._supabase.auth.onAuthStateChange(async (event, session) => {
-                if (session) {
-                    this._session = session;
+            this._initPromise = (async () => {
+                this._supabase.auth.onAuthStateChange(async (event, session) => {
+                    if (session) {
+                        this._session = session;
+                        try {
+                            localStorage.setItem('findmate_session', JSON.stringify(session));
+                        } catch (_) {}
+                        await this.loadProfile();
+                    } else if (event === 'SIGNED_OUT') {
+                        this._session = null;
+                        this._profile = null;
+                        try {
+                            localStorage.removeItem('findmate_session');
+                            localStorage.removeItem('findmate_profile');
+                        } catch (_) {}
+                    }
+                    this.notifyAuthStateChange(event, session);
+                });
+
+                if (!this._session) {
                     try {
-                        localStorage.setItem('findmate_session', JSON.stringify(session));
-                    } catch (_) {}
-                    await this.loadProfile();
-                } else if (event === 'SIGNED_OUT') {
-                    this._session = null;
-                    this._profile = null;
-                    try {
-                        localStorage.removeItem('findmate_session');
-                        localStorage.removeItem('findmate_profile');
+                        const { data } = await this._supabase.auth.getSession();
+                        if (data?.session) {
+                            this._session = data.session;
+                            localStorage.setItem('findmate_session', JSON.stringify(data.session));
+                            await this.loadProfile();
+                            this.notifyAuthStateChange('INITIAL_SESSION', data.session);
+                        }
                     } catch (_) {}
                 }
-                this.notifyAuthStateChange(event, session);
-            });
-
-            // Also proactively verify session with getSession() if not already populated
-            if (!this._session) {
-                try {
-                    const { data } = await this._supabase.auth.getSession();
-                    if (data?.session) {
-                        this._session = data.session;
-                        localStorage.setItem('findmate_session', JSON.stringify(data.session));
-                        await this.loadProfile();
-                        this.notifyAuthStateChange('INITIAL_SESSION', data.session);
-                    }
-                } catch (_) {}
+            })();
+            try {
+                await this._initPromise;
+            } finally {
+                this._initPromise = null;
             }
         }
+    },
+
+    async _getClient() {
+        if (!this._supabase) {
+            await this.init();
+        }
+        if (!this._supabase) {
+            if (!window.supabase) {
+                throw new Error("The authentication library did not load. Check your internet connection and reload the page.");
+            }
+            throw new Error("Authentication is not configured. Set the Supabase project URL and public anon key in frontend/js/app.js.");
+        }
+        return this._supabase;
     },
 
     /**
@@ -108,10 +134,8 @@ const Auth = {
      * Register a new community member.
      */
     async register(email, password, fullName, studentOrStaffId, department) {
-        if (!this._supabase) {
-            throw new Error("Supabase client is not configured.");
-        }
-        const { data, error } = await this._supabase.auth.signUp({
+        const client = await this._getClient();
+        const { data, error } = await client.auth.signUp({
             email,
             password,
             options: {
@@ -137,10 +161,8 @@ const Auth = {
      * Login with email and password.
      */
     async login(email, password) {
-        if (!this._supabase) {
-            throw new Error("Supabase client is not configured.");
-        }
-        const { data, error } = await this._supabase.auth.signInWithPassword({
+        const client = await this._getClient();
+        const { data, error } = await client.auth.signInWithPassword({
             email,
             password,
         });
@@ -150,6 +172,30 @@ const Auth = {
             localStorage.setItem('findmate_session', JSON.stringify(data.session));
         } catch (_) {}
         await this.loadProfile();
+        return data;
+    },
+
+    async sendPasswordResetEmail(email) {
+        const client = await this._getClient();
+        const redirectUrl = new URL(window.location.href);
+        redirectUrl.search = "?mode=reset";
+        redirectUrl.hash = "";
+        const { error } = await client.auth.resetPasswordForEmail(email, {
+            redirectTo: redirectUrl.toString(),
+        });
+        if (error) throw error;
+    },
+
+    async updatePassword(password) {
+        const client = await this._getClient();
+        const { data, error } = await client.auth.updateUser({ password });
+        if (error) throw error;
+        if (data?.session) {
+            this._session = data.session;
+            try {
+                localStorage.setItem('findmate_session', JSON.stringify(data.session));
+            } catch (_) {}
+        }
         return data;
     },
 

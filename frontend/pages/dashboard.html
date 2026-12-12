@@ -60,9 +60,16 @@
 <body>
     <header class="header">
         <div class="container">
-            <a href="../index.html" class="logo">
-                <span>🔍</span> Lost &amp; Found
-            </a>
+            <div class="header-left">
+                <button id="btn-sidebar-toggle" class="sidebar-toggle-btn" aria-label="Open Navigation Menu" title="Open Menu">
+                    <span class="bar"></span>
+                    <span class="bar"></span>
+                    <span class="bar"></span>
+                </button>
+                <a href="../index.html" class="logo">
+                    <span>🔍</span> Lost &amp; Found
+                </a>
+            </div>
             <nav class="nav">
                 <!-- Dynamically populated -->
             </nav>
@@ -181,37 +188,6 @@
                     </tbody>
                 </table>
             </div>
-        </div>
-        <!-- Support Section -->
-        <div class="card" style="margin-top: 2rem;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
-                <h2 style="font-size: 1.35rem; font-weight: 800;">Support Centre 🎫</h2>
-                <button class="btn btn-primary btn-sm" onclick="document.getElementById('support-form-wrap').style.display = document.getElementById('support-form-wrap').style.display === 'none' ? 'block' : 'none'">+ New Ticket</button>
-            </div>
-            <div id="support-form-wrap" style="display: none; margin-bottom: 1.5rem; padding: 1rem; background: var(--color-bg); border-radius: var(--radius-md); border: 1px solid var(--color-border);">
-                <form id="support-ticket-form" style="display: flex; flex-direction: column; gap: 0.75rem;">
-                    <div>
-                        <label class="form-label">Subject</label>
-                        <input type="text" id="ticket-subject" class="form-control" required placeholder="Brief summary of the issue">
-                    </div>
-                    <div>
-                        <label class="form-label">Category</label>
-                        <select id="ticket-category" class="form-control">
-                            <option value="GENERAL">General Question</option>
-                            <option value="REPORT_ISSUE">Report Issue</option>
-                            <option value="CLAIM_DISPUTE">Claim Dispute</option>
-                            <option value="STORAGE_INQUIRY">Storage Inquiry</option>
-                            <option value="TECHNICAL">Technical Issue</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="form-label">Description</label>
-                        <textarea id="ticket-description" class="form-control" rows="3" required placeholder="Describe your issue in detail..."></textarea>
-                    </div>
-                    <button type="submit" class="btn btn-primary btn-sm" id="btn-submit-ticket">Submit Ticket</button>
-                </form>
-            </div>
-            <div id="my-tickets-list" style="color: var(--color-text-muted); text-align: center; padding: 1rem;">Loading your tickets...</div>
         </div>
     </main>
 
@@ -466,7 +442,6 @@
 
                 document.getElementById('stat-recovered').textContent = recoveredCount;
                 document.getElementById('stat-matches').textContent = matchCountTotal;
-                loadMyTickets();
             } catch (err) {
                 console.warn('Dashboard load error:', err.message);
                 document.getElementById('my-reports-body').innerHTML = `
@@ -478,51 +453,6 @@
                 `;
             }
         }
-
-        // ── Support Tickets ──
-        async function loadMyTickets() {
-            try {
-                const data = await apiFetch('/support/my-tickets');
-                const tickets = data || [];
-                const container = document.getElementById('my-tickets-list');
-                if (tickets.length === 0) {
-                    container.innerHTML = '<p style="padding:1rem;text-align:center;color:var(--color-text-muted);">No support tickets yet.</p>';
-                    return;
-                }
-                container.innerHTML = `<table class="table"><thead><tr><th>Subject</th><th>Category</th><th>Status</th><th>Created</th></tr></thead><tbody>${tickets.map(t => {
-                    const statusClass = t.status === 'RESOLVED' ? 'badge-recovered' : t.status === 'IN_PROGRESS' ? 'badge-found' : 'badge-open';
-                    return `<tr><td>${t.subject}</td><td>${t.category || 'GENERAL'}</td><td><span class="badge ${statusClass}">${t.status}</span></td><td>${new Date(t.created_at).toLocaleDateString()}</td></tr>`;
-                }).join('')}</tbody></table>`;
-            } catch(e) {
-                document.getElementById('my-tickets-list').innerHTML = '<p style="color:var(--color-text-muted);">Could not load tickets.</p>';
-            }
-        }
-
-        document.getElementById('support-ticket-form').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const btn = document.getElementById('btn-submit-ticket');
-            try {
-                btn.disabled = true;
-                btn.textContent = 'Submitting...';
-                await apiFetch('/support/tickets', {
-                    method: 'POST',
-                    body: JSON.stringify({
-                        subject: document.getElementById('ticket-subject').value.trim(),
-                        category: document.getElementById('ticket-category').value,
-                        description: document.getElementById('ticket-description').value.trim()
-                    })
-                });
-                showToast('Support ticket submitted!', 'success');
-                document.getElementById('support-form-wrap').style.display = 'none';
-                document.getElementById('support-ticket-form').reset();
-                loadMyTickets();
-            } catch(err) {
-                showToast(err.message || 'Failed to submit ticket.', 'error');
-            } finally {
-                btn.disabled = false;
-                btn.textContent = 'Submit Ticket';
-            }
-        });
 
         document.addEventListener('DOMContentLoaded', () => {
             // Load once auth is ready
